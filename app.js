@@ -584,6 +584,16 @@ S.visit=LS("ptg_visit",null);S.visits=LS("ptg_visits",[]);S.rep=LS("ptg_rep",{em
 const RX={love:["❤️","Loved it"],maybe:["🤔","Maybe"],no:["👎","Not for them"]};
 const saveVisit=()=>{SV("ptg_visit",S.visit);SV("ptg_visits",S.visits.slice(0,40))};
 const newVisit=c=>({id:Date.now(),client:c||"",date:new Date().toISOString(),items:[],note:"",follow:""});
+function sampleVisit(){
+  const f=(b,n)=>ITEMS.find(it=>it.brand.toLowerCase().includes(b)&&it.name.toLowerCase().includes(n));
+  const spec=[["jadot","auxey","love",2,0,"Wants a by-the-glass white for the spring menu."],["strada rossa","montepulciano","love",3,0,"Easy red for the pizza and pasta list."],["domaine carneros","damask","love",1,1,"Brunch program. Sample for the owner."],["joto","green one","love",1,1,"Sushi night. Try with the chef."],["taylor","very very old","love",0,1,"For the dessert cart."],["nozawa","classic dry","maybe",0,1,"Wants to taste it in a cocktail."],["jadot","pernand","maybe",0,1,""],["strada rossa","chianti","maybe",1,0,""]];
+  const items=[];spec.forEach((s,i)=>{const it=f(s[0],s[1]);if(it)items.push({id:it.id,r:s[2],n:s[5],c:s[3],sm:!!s[4]})});
+  const v=newVisit("SAMPLE: Pacific Coast Distributing, Southern California");
+  v.contact="Marco";v.items=items;v.sample=true;v.shown=true;
+  v.note="Distributor tasting with the sales team (practice visit). Team liked the Burgundy white and the Montepulciano. Wants a case of each to start, plus single bottles to taste with their key accounts.";
+  v.follow="Send sample bottles by Friday. Check back after the Tuesday sales meeting.";
+  return v;
+}
 const vItem=id=>S.visit&&S.visit.items.find(x=>x.id===id);
 const fmtD=iso=>new Date(iso).toLocaleDateString(undefined,{weekday:"short",month:"short",day:"numeric"});
 const vTot=v=>({n:v.items.length,cs:v.items.reduce((a,x)=>a+(x.c||0),0),sm:v.items.filter(x=>x.sm).length});
@@ -610,7 +620,7 @@ function recapText(v,full){
     if(mb.length)L.push("Worth another look: "+mb.join("; ")+".");
     if(oc.length)L.push("","Cases we discussed: "+oc.join("; ")+" (quantities and pricing to be confirmed).");
     if(sp.length)L.push("","Sample bottle"+(sp.length>1?"s":"")+" to send: "+sp.join("; ")+".");
-    L.push("","Next step: "+(v.follow||"I will follow up with samples and availability")+". Let me know if you have any questions.","","Best,");
+    L.push("","Next step: "+(v.follow||"I will follow up with samples and availability").replace(/[.\s]+$/,"")+". Let me know if you have any questions.","","Best,");
   }
   return L.join("\n");
 }
@@ -656,10 +666,11 @@ function vVisit(){
   ${vTell()}
   <div class="optor">or</div>
   <div class="optt"><span>2</span><b>Start with the account name</b></div>
-  <div class="card"><label class="fl">Client or account</label><input type="text" id="vnew" placeholder="For example: Luigi's, Hawthorne" autocomplete="off"><button class="btn" style="width:100%;margin-top:10px" data-a="vstart">Start visit</button><p class="sub" style="margin:8px 0 0">Next you add bottles from Browse or Help me pick, or tell Beau what you discussed.</p></div>${hist}`;
+  <div class="card"><label class="fl">Client or account</label><input type="text" id="vnew" placeholder="For example: Luigi's, Hawthorne" autocomplete="off"><button class="btn" style="width:100%;margin-top:10px" data-a="vstart">Start visit</button><p class="sub" style="margin:8px 0 0">Next you add bottles from Browse or Help me pick, or tell Beau what you discussed.</p></div>
+  <div class="card" style="border-style:dashed"><b>New here? Try a sample visit</b><p class="sub" style="margin:4px 0 10px">Loads a practice visit to a Southern California distributor with cases and single-bottle samples. Add your email and send yourself the recap to see how it works.</p><button class="btn alt" style="width:100%" data-a="vsample">Load sample visit</button></div>${hist}`;
   const rows=V.items.map(vRow).join("")||`<div class="empty">No bottles yet. Add some from Browse or Pick, or tap a bottle and choose how the client reacted.</div>`;
   return `<div class="crumb"><h2 style="margin:0">Visit</h2><button class="link" data-a="vdiscard">Discard</button></div>
-  <div class="card"><label class="fl">Client or account</label><input type="text" data-vf="client" value="${esc(V.client)}" placeholder="Client name"><label class="fl" style="margin-top:8px">Who did you meet? (optional)</label><input type="text" data-vf="contact" value="${esc(V.contact||"")}" placeholder="First name, for the thank-you note"><label class="fl" style="margin-top:8px">Client's email (optional)</label><input type="email" data-vf="email" value="${esc(V.email||"")}" placeholder="name@restaurant.com" autocomplete="off" autocapitalize="off"><div class="sub" style="margin:6px 0 0">${fmtD(V.date)}</div></div>
+  ${V.sample?`<div class="card" style="background:#FFF6E0;border-color:#E8C873"><b>This is a practice visit</b><p class="sub" style="margin:4px 0 0">1. Scroll to <b>My details</b> and type your email.<br>2. Tap <b>Email me the recap</b>. A draft opens in your mail app.<br>3. Tap send in your mail app to receive it. You can also switch to <b>Me + client</b> and use your own email as the client to see the client version.<br>Tap <b>Discard</b> at the top when you are done.</p></div>`:""}<div class="card"><label class="fl">Client or account</label><input type="text" data-vf="client" value="${esc(V.client)}" placeholder="Client name"><label class="fl" style="margin-top:8px">Who did you meet? (optional)</label><input type="text" data-vf="contact" value="${esc(V.contact||"")}" placeholder="First name, for the thank-you note"><label class="fl" style="margin-top:8px">Client's email (optional)</label><input type="email" data-vf="email" value="${esc(V.email||"")}" placeholder="name@restaurant.com" autocomplete="off" autocapitalize="off"><div class="sub" style="margin:6px 0 0">${fmtD(V.date)}</div></div>
   ${vTell()}
   <div class="vsum"><b>${esc(vSum(V))}</b><button class="btn sm" data-a="vclient"${V.items.length?"":" disabled"}>👀 Show client</button></div>
   <div class="two" style="margin:8px 0"><button class="big" data-a="vadd" data-v="explore"><em>🔍</em><b>Browse</b><span>add bottles</span></button><button class="big" data-a="vadd" data-v="pick"><em>✨</em><b>Help me pick</b><span>add bottles</span></button></div>
@@ -769,6 +780,7 @@ function saveFavs(){SV("ptg_fav",Array.from(S.favs))}
 /* ---------- actions ---------- */
 const H={
  noop(){},
+ vsample(){if(S.visit)return;S.visit=sampleVisit();saveVisit();render();window.scrollTo(0,0)},
  vstart(){const t=$("vnew");S.visit=newVisit(t?t.value.trim():"");saveVisit();render();window.scrollTo(0,0)},
  vgo(){S.tab="visit";renderSheet(null);render();window.scrollTo(0,0)},
  vadd(v){S.tab=v;render();window.scrollTo(0,0)},

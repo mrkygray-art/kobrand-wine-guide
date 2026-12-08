@@ -57,7 +57,7 @@ const HELP=[
 {id:"visit",icon:"📋",title:"Log a client visit",tab:"visit",team:true,
  summary:"Record what a client tasted and wants.",
  steps:["Open the Visit tab. Start one of two ways: speak or type the whole visit to Beau (option 1), or type the account name and tap Start visit (option 2).","Tap Browse or Help me pick to add bottles. A green bar shows your visit while you browse.","On a bottle, tap ❤️ Loved it, 🤔 Maybe or 👎 Not for them.","Add a quick note on a bottle, notes about the talk, and a follow-up.","Tap Finish visit to save it to Past visits. Discard throws it away."],
- tips:["Visits are saved on this phone only. The emailed recap is your backup.","In Past visits you can Email a visit again or Reopen it."],
+ tips:["New to this? On the Visit tab tap Load sample visit, add your email under My details and send yourself the recap.","Visits are saved on this phone only. The emailed recap is your backup.","In Past visits you can Email a visit again or Reopen it."],
  kw:"visit client account log start finish discard notes follow up past visits record meeting"},
 {id:"cases",icon:"📦",title:"Cases and samples",tab:"visit",team:true,
  summary:"Say how many cases a client wants, or a single sample bottle.",
@@ -85,6 +85,6 @@ const HELP=[
  tips:[],kw:"problem fix trouble error not working broken help bug missing lost mic email old"}
 ];
 const WHATSNEW=[
-{d:"Dec 8, 2026",t:["Visit tab is clearer: two numbered ways to start (speak it, or enter the account), and the button now says Start visit.","The app is now built for Kobrand reps: Guest view is gone and the team tools are always on."]},
+{d:"Dec 8, 2026",t:["Try a sample visit: a practice Southern California distributor visit with cases and samples, so you can email yourself a recap.","Visit tab is clearer: two numbered ways to start (speak it, or enter the account), and the button now says Start visit.","The app is now built for Kobrand reps: Guest view is gone and the team tools are always on."]},
 {d:"Dec 7, 2026",t:["Help section with search and ? buttons on every screen.","Tell Beau your order: speak or type a visit and Beau fills it in.","Email the client as well as yourself, with a clean client-friendly summary.","Cases and sample bottles, plus a Show client screen.","Log client visits and email or text yourself a recap.","Help me pick now gives a fresh random set within your answers.","Install Beau on your phone, with its own icon."]}
 ];
