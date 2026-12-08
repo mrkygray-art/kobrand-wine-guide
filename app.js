@@ -74,7 +74,7 @@ const S={staff:LS("ptg_staff",false),food:null,pshown:24,tab:"home",q:"",type:"a
   ax:"body-sweet",hide:{},mapSel:null,
   open:"grid",
   tt:{stage:"pick",flight:null,idx:0,step:0,blind:true,ans:[]},
-  qz:null,pk:{step:0,food:null,like:null,off:0,ord:null},chat:{msgs:[],busy:false,draft:"",ctl:null,listening:false},vchat:{msgs:[],busy:false,draft:"",ctl:null,listening:false},done:LS("ptg_done",{})};
+  qz:null,pk:{step:0,food:null,like:null,off:0,ord:null},chat:{msgs:[],busy:false,draft:"",ctl:null,listening:false},vchat:{msgs:[],busy:false,draft:"",ctl:null,listening:false},helpq:"",helpopen:null,helpfrom:"home",done:LS("ptg_done",{})};
 const NAV=[["home","Home",'<path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/>'],["ask","Beau",'<path d="M21 12a8 8 0 0 1-11.7 7L4 20l1.1-4.6A8 8 0 1 1 21 12z"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.4-1 .9-1 1.7M12 16.5h.01"/>'],["pick","Pick",'<path d="M12 3l2.4 5.6L20 9.3l-4.2 3.9L17 19l-5-3-5 3 1.2-5.8L4 9.3l5.6-.7z"/>'],["explore","Browse",'<circle cx="11" cy="11" r="7"/><path d="M21 21l-5-5"/>'],["learn","Learn",'<path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 21V5"/>']];
 const NAVON={map:"learn",quiz:"learn",pair:"pick",taste:"learn"};
 
@@ -714,13 +714,44 @@ function vSend(kind,v){
   location.href=url;
 }
 
+/* ---------- help ---------- */
+const HELPFOR={home:"home",ask:"ask",pick:"pick",explore:"browse",learn:"learn",taste:"taste",quiz:"quiz",map:"map",pair:"learn",visit:"visit"};
+function helpFiltered(){
+  const ws=String(S.helpq||"").toLowerCase().split(/\s+/).filter(Boolean);
+  return HELP.filter(h=>{
+    if(!ws.length)return true;
+    const blob=(h.title+" "+h.summary+" "+h.steps.join(" ")+" "+h.tips.join(" ")+" "+h.kw+(h.team?" team view":"")).toLowerCase();
+    return ws.every(w=>blob.indexOf(w)>-1);
+  });
+}
+function helpBody(h){
+  const go=h.tab&&(!h.team||S.staff)?`<button class="btn sm" data-a="helpgo" data-v="${h.tab}">Take me there</button>`:"";
+  return `<div class="hb"><ol>${h.steps.map(x=>`<li>${esc(x)}</li>`).join("")}</ol>${h.tips.length?`<ul class="tips">${h.tips.map(x=>`<li>${esc(x)}</li>`).join("")}</ul>`:""}${h.team&&!S.staff?`<p class="sub" style="margin:6px 0">Turn on Team view first (tap the Guest view pill at the top).</p>`:""}${go}</div>`;
+}
+function helpListHTML(){
+  const L=helpFiltered(),auto=S.helpq&&L.length<=3;
+  if(!L.length)return `<div class="empty">Nothing matches "${esc(S.helpq)}".<br><button class="link" data-a="helpbeau">Ask Beau instead ›</button></div>`;
+  return L.map(h=>{
+    const open=S.helpopen===h.id||auto;
+    return `<div class="hs ${open?"open":""}" id="hs_${h.id}"><button class="hh" data-a="hopen" data-v="${h.id}"><span class="hi">${h.icon}</span><span class="ht"><b>${esc(h.title)}</b><small>${esc(h.summary)}</small></span>${h.team?`<em class="tm">Team</em>`:""}<i>›</i></button>${open?helpBody(h):""}</div>`;
+  }).join("");
+}
+function vHelp(){
+  const wn=WHATSNEW.map(w=>`<div class="wn"><b>${esc(w.d)}</b><ul>${w.t.map(x=>`<li>${esc(x)}</li>`).join("")}</ul></div>`).join("");
+  return `<div class="crumb"><button class="link" data-a="helpback">‹ Back</button></div><h2>How to use Beau</h2><p class="sub">Search, or tap a topic.</p>
+  <input id="hq" class="search" type="search" placeholder="Search help: voice, cases, email…" value="${esc(S.helpq||"")}" autocomplete="off">
+  <div id="hlist">${helpListHTML()}</div>
+  <h3 style="margin:18px 0 6px">What's new</h3><div class="card">${wn}</div>`;
+}
 /* ---------- render ---------- */
 const VNAV=["visit","Visit",'<path d="M9 4h6v3H9z"/><path d="M7 5.5H5v15h14v-15h-2"/><path d="M9 12l2 2 4-4"/>'];
 function render(){
   if((S.tab==="visit"||S.tab==="client")&&!S.staff)S.tab="home";
   if(S.tab==="client"&&!S.visit)S.tab="visit";
   document.body.classList.toggle("cvmode",S.tab==="client");
-  $("view").innerHTML=({client:vClient,visit:vVisit,ask:vAsk,home:vHome,pick:vPick,explore:vExplore,pair:vPair,map:vMap,learn:vLearn,taste:vTaste,quiz:vQuiz})[S.tab]();
+  document.body.classList.toggle("helpmode",S.tab==="help");
+  $("view").innerHTML=({help:vHelp,client:vClient,visit:vVisit,ask:vAsk,home:vHome,pick:vPick,explore:vExplore,pair:vPair,map:vMap,learn:vLearn,taste:vTaste,quiz:vQuiz})[S.tab]();
+  if(S.tab!=="help"&&S.tab!=="client"&&HELPFOR[S.tab]){const h=$("view").querySelector(":scope > h2, :scope > .crumb > h2, :scope > .askhead h2, :scope > .hero h2");if(h)h.insertAdjacentHTML("beforeend",` <button class="hq" data-a="helpfor" data-v="${HELPFOR[S.tab]}" aria-label="Help for this screen">?</button>`)}
   const ft=document.querySelector(".foot");if(ft)ft.style.display=S.tab==="ask"?"none":"";
   const md=$("mode");if(md)md.textContent=S.staff?"Team view":"Guest view";
   $("nav").innerHTML=(S.staff?NAV.concat([VNAV]):NAV).map(n=>`<button data-a="tab" data-v="${n[0]}" class="${(NAVON[S.tab]||S.tab)===n[0]?"on":""}"><svg viewBox="0 0 24 24">${n[2]}</svg>${n[1]}</button>`).join("");
@@ -785,6 +816,12 @@ const H={
  askstop(){if(S.chat.ctl)S.chat.ctl.abort()},
  askgo(){S.tab="ask";renderSheet(null);render();window.scrollTo(0,0)},
  askbottle(v){const it=BYID[v];S.tab="ask";renderSheet(null);render();askSend("Explain "+it.brand+" "+it.name+" ("+v+") to a beginner: what it tastes like, what to eat with it, and one similar bottle.","Tell me about "+it.name)},
+ help(){if(S.tab!=="help")S.helpfrom=S.tab;S.tab="help";S.helpq="";S.helpopen=null;renderSheet(null);render();window.scrollTo(0,0)},
+ helpfor(v){if(S.tab!=="help")S.helpfrom=S.tab;S.tab="help";S.helpq="";S.helpopen=v;renderSheet(null);render();setTimeout(()=>{const e=$("hs_"+v);if(e)e.scrollIntoView({block:"start"})},30)},
+ helpback(){S.tab=S.helpfrom&&S.helpfrom!=="help"?S.helpfrom:"home";render();window.scrollTo(0,0)},
+ hopen(v){S.helpopen=S.helpopen===v?null:v;const l=$("hlist");if(l)l.innerHTML=helpListHTML();const e=$("hs_"+v);if(e&&S.helpopen===v)e.scrollIntoView({block:"nearest"})},
+ helpgo(v){S.tab=v;render();window.scrollTo(0,0)},
+ helpbeau(){S.chat.draft=S.helpq||"";S.tab="ask";render();window.scrollTo(0,0)},
  askmic(){voiceStart(S.chat,()=>$("askq"),".askbar .mic",null)},
  vmic(){voiceStart(S.vchat,()=>$("vq"),".vmicb",()=>H.vsend())},
  vsend(){const t=$("vq");askSend(t?t.value:S.vchat.draft,null,"order")},
@@ -888,7 +925,8 @@ document.addEventListener("keydown",e=>{
 });
 document.addEventListener("input",e=>{
   const t=e.target;
-  if(t.id==="vq"){S.vchat.draft=t.value;t.style.height="auto";t.style.height=Math.min(t.scrollHeight,100)+"px"}
+  if(t.id==="hq"){S.helpq=t.value;S.helpopen=null;const l=$("hlist");if(l)l.innerHTML=helpListHTML()}
+  else if(t.id==="vq"){S.vchat.draft=t.value;t.style.height="auto";t.style.height=Math.min(t.scrollHeight,100)+"px"}
   else if(t.id==="askq"){S.chat.draft=t.value;t.style.height="auto";t.style.height=Math.min(t.scrollHeight,110)+"px"}
   else if(t.dataset&&t.dataset.vf&&S.visit){S.visit[t.dataset.vf]=t.value;saveVisit();vPillUpdate()}
   else if(t.dataset&&t.dataset.vn){const x=vItem(t.dataset.vn);if(x){x.n=t.value;saveVisit()}}
