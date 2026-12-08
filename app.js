@@ -89,12 +89,16 @@ function filtered(){
   const q=S.q.trim().toLowerCase();
   return ITEMS.filter(it=>(S.type==="all"||it.type===S.type)&&(!S.fav||S.favs.has(it.id))&&(!q||(it.name+" "+it.brand+" "+it.origin+" "+it.note+" "+TYPES[it.type].n).toLowerCase().indexOf(q)>-1));
 }
+function vTileTag(it){
+  const x=S.staff&&S.visit&&S.visit.items.find(y=>y.id===it.id);if(!x)return "";
+  return `<span class="vtag">${RX[x.r]?RX[x.r][0]:"✓"}${x.c?" "+x.c+"cs":""}${x.sm?" 🧪":""}</span>`;
+}
 function tile(it){
   const c=TYPES[it.type].c;
   return `<div class="tile" role="button" tabindex="0" data-a="open" data-v="${it.id}" style="--c:${c}">
   ${it.score?`<span class="badge">${esc(it.score.split(" ")[0])} pts</span>`:""}
   <span class="heart ${S.favs.has(it.id)?"on":""}" data-a="heart" data-v="${it.id}" aria-label="Save"><svg viewBox="0 0 24 24"><path d="M12 21s-8-5.3-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 10c0 5.7-8 11-8 11z"/></svg></span>
-  <div class="pic">${art(it)}</div>
+  <div class="pic">${art(it)}${vTileTag(it)}</div>
   <div class="tx"><div class="br">${esc(it.brand)}</div><div class="nm">${esc(it.name)}</div><div class="og">${esc(it.origin)}</div></div></div>`;
 }
 function gridHTML(){
@@ -510,14 +514,17 @@ const saveVisit=()=>{SV("ptg_visit",S.visit);SV("ptg_visits",S.visits.slice(0,40
 const newVisit=c=>({id:Date.now(),client:c||"",date:new Date().toISOString(),items:[],note:"",follow:""});
 const vItem=id=>S.visit&&S.visit.items.find(x=>x.id===id);
 const fmtD=iso=>new Date(iso).toLocaleDateString(undefined,{weekday:"short",month:"short",day:"numeric"});
+const vTot=v=>({n:v.items.length,cs:v.items.reduce((a,x)=>a+(x.c||0),0),sm:v.items.filter(x=>x.sm).length});
+const vTag=x=>{const a=[];if(x.c)a.push(x.c+" case"+(x.c>1?"s":""));if(x.sm)a.push("sample bottle");return a.join(" + ")};
+const vSum=v=>{const t=vTot(v),a=[t.n+" bottle"+(t.n===1?"":"s")];if(t.cs)a.push(t.cs+" case"+(t.cs>1?"s":""));if(t.sm)a.push(t.sm+" sample"+(t.sm>1?"s":""));return a.join(" · ")};
 const vName=x=>{const it=BYID[x.id];return it?(it.brand+" "+it.name).trim():x.id};
 function recapText(v,full){
   const L=[],c=v.client||"Client";
-  L.push("VISIT RECAP: "+c+" ("+fmtD(v.date)+")","");
+  L.push("VISIT RECAP: "+c+" ("+fmtD(v.date)+")",vSum(v),"");
   Object.keys(RX).forEach(k=>{
     const xs=v.items.filter(x=>x.r===k);if(!xs.length)return;
     L.push(RX[k][0]+" "+RX[k][1].toUpperCase());
-    xs.forEach(x=>{const it=BYID[x.id];L.push("- "+vName(x)+(it&&it.origin?" ("+it.origin+")":"")+(x.n?": "+x.n:""))});
+    xs.forEach(x=>{const it=BYID[x.id];L.push("- "+vName(x)+(it&&it.origin?" ("+it.origin+")":"")+(vTag(x)?" ["+vTag(x).toUpperCase()+"]":"")+(x.n?": "+x.n:""))});
     L.push("");
   });
   if(!v.items.length)L.push("No bottles added.","");
@@ -525,30 +532,40 @@ function recapText(v,full){
   if(v.follow)L.push("FOLLOW UP",v.follow,"");
   if(full){
     const lv=v.items.filter(x=>x.r==="love").map(vName),mb=v.items.filter(x=>x.r==="maybe").map(vName);
+    const oc=v.items.filter(x=>x.c).map(x=>x.c+" case"+(x.c>1?"s":"")+" of "+vName(x)),sp=v.items.filter(x=>x.sm).map(vName);
     L.push("-----","DRAFT NOTE TO CLIENT (edit before sending)","","Hi "+(v.contact||"there")+",","","Thank you for your time today. It was great tasting with you.");
     if(lv.length)L.push("","The bottles you liked: "+lv.join("; ")+".");
     if(mb.length)L.push("Worth another look: "+mb.join("; ")+".");
+    if(oc.length)L.push("","Cases we discussed: "+oc.join("; ")+" (quantities and pricing to be confirmed).");
+    if(sp.length)L.push("","Sample bottle"+(sp.length>1?"s":"")+" to send: "+sp.join("; ")+".");
     L.push("","Next step: "+(v.follow||"I will follow up with samples and availability")+". Let me know if you have any questions.","","Best,");
   }
   return L.join("\n");
 }
 function smsText(v){
-  const g=k=>v.items.filter(x=>x.r===k).map(vName).join("; ");
+  const g=k=>v.items.filter(x=>x.r===k).map(x=>vName(x)+(vTag(x)?" ("+vTag(x)+")":"")).join("; ");
   const P=["Visit "+(v.client||"")+" "+fmtD(v.date)+"."];
   if(g("love"))P.push("Loved: "+g("love")+".");if(g("maybe"))P.push("Maybe: "+g("maybe")+".");if(g("no"))P.push("Pass: "+g("no")+".");
   if(v.note)P.push("Notes: "+v.note);if(v.follow)P.push("Follow up: "+v.follow);
   return P.join(" ");
 }
+function vRefresh(){
+  const sh=document.querySelector(".sheet"),top=sh?sh.scrollTop:0;
+  if(S.sheet)renderSheet(S.sheet);
+  const sh2=document.querySelector(".sheet");if(sh2)sh2.scrollTop=top;
+  render();
+}
+const qtyRow=x=>`<div class="qty"><span>Cases</span><button data-a="vcase" data-v="${x.id}|-1" aria-label="Fewer cases">−</button><b>${x.c||0}</b><button data-a="vcase" data-v="${x.id}|1" aria-label="More cases">+</button><button class="smp ${x.sm?"on":""}" data-a="vsamp" data-v="${x.id}">🧪 Sample bottle</button></div>`;
 function visitBlock(it){
   if(!S.staff)return "";
   const x=vItem(it.id);
   const rx=Object.keys(RX).map(k=>`<button class="rxb ${x&&x.r===k?"on":""}" data-a="vreact" data-v="${it.id}|${k}"><em>${RX[k][0]}</em>${RX[k][1]}</button>`).join("");
-  return `<div class="card vblk"><h3>${S.visit?"Add to visit"+(S.visit.client?": "+esc(S.visit.client):""):"Add to a visit"}</h3><div class="rx">${rx}</div>${S.visit?`<button class="link" data-a="vgo" style="padding:4px 0 0">Open visit (${S.visit.items.length}) ›</button>`:`<p class="sub" style="margin:6px 0 0">Tap how the client reacted. This starts a visit.</p>`}</div>`;
+  return `<div class="card vblk"><h3>${S.visit?"Add to visit"+(S.visit.client?": "+esc(S.visit.client):""):"Add to a visit"}</h3><div class="rx">${rx}</div>${x?qtyRow(x):`<div class="qty"><span>Cases</span><button data-a="vcase" data-v="${it.id}|1">+ Add a case</button><button class="smp" data-a="vsamp" data-v="${it.id}">🧪 Sample bottle</button></div>`}${S.visit?`<button class="link" data-a="vgo" style="padding:4px 0 0">Open visit (${S.visit.items.length}) ›</button>`:`<p class="sub" style="margin:6px 0 0">Tap how the client reacted. This starts a visit.</p>`}</div>`;
 }
 function vRow(x){
   const it=BYID[x.id];if(!it)return "";
   const rx=Object.keys(RX).map(k=>`<button class="rxb ${x.r===k?"on":""}" data-a="vset" data-v="${x.id}|${k}"><em>${RX[k][0]}</em>${RX[k][1]}</button>`).join("");
-  return `<div class="vit" style="--c:${TYPES[it.type].c}"><div class="vh"><span class="pic">${art(it)}</span><span class="vt"><small>${esc(it.brand)}</small><b>${esc(it.name)}</b><span>${esc(it.origin)}</span></span><button class="vx" data-a="vdel" data-v="${x.id}" aria-label="Remove">×</button></div><div class="rx">${rx}</div><input type="text" data-vn="${x.id}" placeholder="Quick note (optional)" value="${esc(x.n)}"></div>`;
+  return `<div class="vit" style="--c:${TYPES[it.type].c}"><div class="vh"><span class="pic">${art(it)}</span><span class="vt"><small>${esc(it.brand)}</small><b>${esc(it.name)}</b><span>${esc(it.origin)}</span></span><button class="vx" data-a="vdel" data-v="${x.id}" aria-label="Remove">×</button></div><div class="rx">${rx}</div>${qtyRow(x)}<input type="text" data-vn="${x.id}" placeholder="Quick note (optional)" value="${esc(x.n)}"></div>`;
 }
 function vHist(v){
   const n=v.items.length;
@@ -561,20 +578,38 @@ function vVisit(){
   const rows=V.items.map(vRow).join("")||`<div class="empty">No bottles yet. Add some from Browse or Pick, or tap a bottle and choose how the client reacted.</div>`;
   return `<div class="crumb"><h2 style="margin:0">Visit</h2><button class="link" data-a="vdiscard">Discard</button></div>
   <div class="card"><label class="fl">Client or account</label><input type="text" data-vf="client" value="${esc(V.client)}" placeholder="Client name"><label class="fl" style="margin-top:8px">Who did you meet? (optional)</label><input type="text" data-vf="contact" value="${esc(V.contact||"")}" placeholder="First name, for the thank-you note"><div class="sub" style="margin:6px 0 0">${fmtD(V.date)}</div></div>
+  <div class="vsum"><b>${esc(vSum(V))}</b><button class="btn sm" data-a="vclient"${V.items.length?"":" disabled"}>👀 Show client</button></div>
   <div class="two" style="margin:8px 0"><button class="big" data-a="vadd" data-v="explore"><em>🔍</em><b>Browse</b><span>add bottles</span></button><button class="big" data-a="vadd" data-v="pick"><em>✨</em><b>Help me pick</b><span>add bottles</span></button></div>
   ${rows}
-  <div class="card"><label class="fl">What did you talk about?</label><textarea data-vf="note" placeholder="Needs a by-the-glass red. Menu changes in January.">${esc(V.note)}</textarea><label class="fl" style="margin-top:8px">Follow up</label><input type="text" data-vf="follow" value="${esc(V.follow)}" placeholder="Send samples Friday"></div>
+  <div class="card"><label class="fl">What did you talk about?</label><textarea data-vf="note" placeholder="Needs a by-the-glass red. Menu changes in January.">${esc(V.note)}</textarea><label class="fl" style="margin-top:8px">Follow up</label><input type="text" data-vf="follow" value="${esc(V.follow)}" placeholder="Send samples Friday"><label class="chk"><input type="checkbox" data-a="vshown"${V.shown?" checked":""}> Show my notes and follow-up on the client screen</label></div>
   <div class="card"><label class="fl">Send my recap to</label><input type="email" data-rf="email" value="${esc(S.rep.email)}" placeholder="your email" autocomplete="email" style="margin-bottom:8px"><input type="tel" data-rf="phone" value="${esc(S.rep.phone)}" placeholder="your mobile number (for text)" autocomplete="tel"><div class="sub" style="margin:6px 0 0">Saved on this phone only.</div></div>
   <button class="btn" style="width:100%" data-a="vmail">✉️ Email me the recap</button>
   <div class="two" style="margin:8px 0"><button class="btn alt" data-a="vsms">💬 Text me</button><button class="btn alt" data-a="vcopy">Copy</button></div>
   <button class="more" data-a="vfinish">Finish visit</button>
   <p class="sub" style="text-align:center">The email includes a draft thank-you note for the client.</p>${hist}`;
 }
+function vClient(){
+  const V=S.visit;if(!V)return "";
+  const first=t=>{t=(t||"").replace(/\s+/g," ").trim();if(t.length<=150)return t;const c=t.slice(0,150),i=c.lastIndexOf(" ");return c.slice(0,i>80?i:150)+"…"};
+  const picks=V.items.filter(x=>x.r==="love"||x.c||x.sm),maybes=V.items.filter(x=>x.r==="maybe"&&!x.c&&!x.sm);
+  const card=x=>{
+    const it=BYID[x.id];if(!it)return "";const c=TYPES[it.type].c;
+    const tg=[];if(x.c)tg.push(`<span class="ct o">${x.c} case${x.c>1?"s":""}</span>`);if(x.sm)tg.push(`<span class="ct s">Sample bottle</span>`);
+    return `<div class="cc" style="--c:${c}"><span class="pic">${art(it)}</span><span class="ct2"><small>${esc(it.brand)}</small><b>${esc(it.name)}</b><span class="og">${esc(it.origin)}</span><span class="st">${esc(it.sub||TYPES[it.type].n)}</span>${it.note?`<span class="nt">${esc(first(it.note))}</span>`:""}${tg.length?`<span class="tags">${tg.join("")}</span>`:""}${V.shown&&x.n?`<span class="qn">${esc(x.n)}</span>`:""}</span></div>`;
+  };
+  const t=vTot(V);
+  return `<div class="cv"><button class="cvb" data-a="vback">‹ Back to my notes</button>
+  <div class="cvh"><small>${fmtD(V.date)}</small><h1>${V.client?"Selected for "+esc(V.client):"Today's selections"}</h1><p>${esc(vSum(V))}</p></div>
+  ${picks.length?`<h3>Your picks</h3>${picks.map(card).join("")}`:""}
+  ${maybes.length?`<h3>Worth another look</h3>${maybes.map(card).join("")}`:""}
+  ${V.shown&&(V.note||V.follow)?`<div class="cvn">${V.note?`<h3>What we talked about</h3><p>${esc(V.note)}</p>`:""}${V.follow?`<h3>Next steps</h3><p>${esc(V.follow)}</p>`:""}</div>`:""}
+  <p class="cvf">Quantities are for discussion. Pricing and availability to be confirmed. Please enjoy responsibly. 21+.</p></div>`;
+}
 function vPillUpdate(){
-  let el=$("vpill");const show=S.staff&&S.visit&&S.tab!=="visit"&&S.tab!=="ask";
+  let el=$("vpill");const show=S.staff&&S.visit&&S.tab!=="visit"&&S.tab!=="ask"&&S.tab!=="client";
   if(!el){el=document.createElement("button");el.id="vpill";el.dataset.a="vgo";$("app").appendChild(el)}
   el.style.display=show?"":"none";
-  if(show){const n=S.visit.items.length;el.innerHTML=`<i></i>Visit: ${esc(S.visit.client||"in progress")} · ${n} bottle${n===1?"":"s"} ›`}
+  if(show){el.innerHTML=`<i></i>${esc(S.visit.client||"Visit")} · ${esc(vSum(S.visit))} ›`}
 }
 function vSend(kind,v){
   v=v||S.visit;if(!v)return;
@@ -588,8 +623,10 @@ function vSend(kind,v){
 /* ---------- render ---------- */
 const VNAV=["visit","Visit",'<path d="M9 4h6v3H9z"/><path d="M7 5.5H5v15h14v-15h-2"/><path d="M9 12l2 2 4-4"/>'];
 function render(){
-  if(S.tab==="visit"&&!S.staff)S.tab="home";
-  $("view").innerHTML=({visit:vVisit,ask:vAsk,home:vHome,pick:vPick,explore:vExplore,pair:vPair,map:vMap,learn:vLearn,taste:vTaste,quiz:vQuiz})[S.tab]();
+  if((S.tab==="visit"||S.tab==="client")&&!S.staff)S.tab="home";
+  if(S.tab==="client"&&!S.visit)S.tab="visit";
+  document.body.classList.toggle("cvmode",S.tab==="client");
+  $("view").innerHTML=({client:vClient,visit:vVisit,ask:vAsk,home:vHome,pick:vPick,explore:vExplore,pair:vPair,map:vMap,learn:vLearn,taste:vTaste,quiz:vQuiz})[S.tab]();
   const ft=document.querySelector(".foot");if(ft)ft.style.display=S.tab==="ask"?"none":"";
   const md=$("mode");if(md)md.textContent=S.staff?"Team view":"Guest view";
   $("nav").innerHTML=(S.staff?NAV.concat([VNAV]):NAV).map(n=>`<button data-a="tab" data-v="${n[0]}" class="${(NAVON[S.tab]||S.tab)===n[0]?"on":""}"><svg viewBox="0 0 24 24">${n[2]}</svg>${n[1]}</button>`).join("");
@@ -611,15 +648,26 @@ const H={
  vreact(v){
    const a=v.split("|"),id=a[0],k=a[1];if(!S.visit)S.visit=newVisit("");
    const x=vItem(id);
-   if(!x)S.visit.items.push({id:id,r:k,n:""});
-   else if(x.r===k)S.visit.items=S.visit.items.filter(y=>y.id!==id);
+   if(!x)S.visit.items.push({id:id,r:k,n:"",c:0,sm:false});
+   else if(x.r===k&&!x.c&&!x.sm)S.visit.items=S.visit.items.filter(y=>y.id!==id);
    else x.r=k;
-   saveVisit();
-   const sh=document.querySelector(".sheet"),top=sh?sh.scrollTop:0;
-   if(S.sheet)renderSheet(S.sheet);
-   const sh2=document.querySelector(".sheet");if(sh2)sh2.scrollTop=top;
-   render();
+   saveVisit();vRefresh();
  },
+ vcase(v){
+   const a=v.split("|"),id=a[0],d=+a[1];if(!S.visit)S.visit=newVisit("");
+   let x=vItem(id);if(!x){x={id:id,r:"love",n:"",c:0,sm:false};S.visit.items.push(x)}
+   x.c=Math.max(0,Math.min(99,(x.c||0)+d));if(x.c&&x.r==="no")x.r="love";
+   saveVisit();vRefresh();
+ },
+ vsamp(v){
+   if(!S.visit)S.visit=newVisit("");
+   let x=vItem(v);if(!x){x={id:v,r:"love",n:"",c:0,sm:false};S.visit.items.push(x)}
+   x.sm=!x.sm;if(x.sm&&x.r==="no")x.r="love";
+   saveVisit();vRefresh();
+ },
+ vclient(){if(S.visit&&S.visit.items.length){S.tab="client";render();window.scrollTo(0,0)}},
+ vback(){S.tab="visit";render();window.scrollTo(0,0)},
+ vshown(){S.visit.shown=!S.visit.shown;saveVisit();render()},
  vset(v){const a=v.split("|"),x=vItem(a[0]);if(x){x.r=a[1];saveVisit();render()}},
  vdel(v){S.visit.items=S.visit.items.filter(y=>y.id!==v);saveVisit();render()},
  vdiscard(){if(confirm("Discard this visit? It will not be saved.")){S.visit=null;saveVisit();render()}},
