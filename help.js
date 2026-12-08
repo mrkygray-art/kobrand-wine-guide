@@ -56,7 +56,7 @@ const HELP=[
  kw:"map style compare dots chart axes sweetness body"},
 {id:"visit",icon:"📋",title:"Log a client visit",tab:"visit",team:true,
  summary:"Record what a client tasted and wants.",
- steps:["Go to the Visit tab, type the client or account name and tap Start a visit.","Tap Browse or Help me pick to add bottles. A green bar shows your visit while you browse.","On a bottle, tap ❤️ Loved it, 🤔 Maybe or 👎 Not for them.","Add a quick note on a bottle, notes about the talk, and a follow-up.","Tap Finish visit to save it to Past visits. Discard throws it away."],
+ steps:["Open the Visit tab. Start one of two ways: speak or type the whole visit to Beau (option 1), or type the account name and tap Start visit (option 2).","Tap Browse or Help me pick to add bottles. A green bar shows your visit while you browse.","On a bottle, tap ❤️ Loved it, 🤔 Maybe or 👎 Not for them.","Add a quick note on a bottle, notes about the talk, and a follow-up.","Tap Finish visit to save it to Past visits. Discard throws it away."],
  tips:["Visits are saved on this phone only. The emailed recap is your backup.","In Past visits you can Email a visit again or Reopen it."],
  kw:"visit client account log start finish discard notes follow up past visits record meeting"},
 {id:"cases",icon:"📦",title:"Cases and samples",tab:"visit",team:true,
@@ -66,7 +66,7 @@ const HELP=[
  kw:"cases case sample bottle quantity order how many 6 12 single"},
 {id:"voice",icon:"🎤",title:"Tell Beau your order",tab:"visit",team:true,
  summary:"Speak the order and Beau fills in the visit.",
- steps:["Open the Visit tab and tap 🎤 on the Tell Beau your order card.","Say it naturally: the account, who you met, and the bottles with cases or samples.","Beau finds each bottle, adds it, and fills in the customer details.","He asks for anything missing, such as the contact's email. Say it out loud and he writes it down and reads it back.","Say take that one off or make it three cases to correct something."],
+ steps:["Open the Visit tab. Option 1 is the Tell Beau your order card: tap 🎤.","Say it naturally: the account, who you met, and the bottles with cases or samples.","Beau finds each bottle, adds it, and fills in the customer details.","He asks for anything missing, such as the contact's email. Say it out loud and he writes it down and reads it back.","Say take that one off or make it three cases to correct something."],
  tips:["You can also type instead of speaking.","Everything Beau adds shows up in the visit below, where you can still edit it.","If 🎤 does not work, allow the microphone for the site, or use the microphone on your phone keyboard.","Beau needs the site's AI key to be switched on."],
  kw:"voice speak order dictate microphone mic talk beau customer info email ai"},
 {id:"client",icon:"👀",title:"Show the client",tab:"visit",team:true,
@@ -85,6 +85,6 @@ const HELP=[
  tips:[],kw:"problem fix trouble error not working broken help bug missing lost mic email old"}
 ];
 const WHATSNEW=[
-{d:"Dec 8, 2026",t:["The app is now built for Kobrand reps: Guest view is gone and the team tools are always on."]},
+{d:"Dec 8, 2026",t:["Visit tab is clearer: two numbered ways to start (speak it, or enter the account), and the button now says Start visit.","The app is now built for Kobrand reps: Guest view is gone and the team tools are always on."]},
 {d:"Dec 7, 2026",t:["Help section with search and ? buttons on every screen.","Tell Beau your order: speak or type a visit and Beau fills it in.","Email the client as well as yourself, with a clean client-friendly summary.","Cases and sample bottles, plus a Show client screen.","Log client visits and email or text yourself a recap.","Help me pick now gives a fresh random set within your answers.","Install Beau on your phone, with its own icon."]}
 ];

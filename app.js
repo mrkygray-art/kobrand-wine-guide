@@ -645,15 +645,18 @@ function vHist(v){
 }
 function vTell(){
   const C=S.vchat,mic=(S.mic||SRC)?`<button class="vmicb ${C.listening?"on":""}" data-a="vmic" aria-label="Speak" ${C.busy?"disabled":""}>🎤</button>`:"";
-  const msgs=C.msgs.length?`<div id="vmsgs" class="vmsgs">${msgsHTML(C)}</div>`:`<p class="sub" style="margin:2px 0 8px">Just talk. For example: <i>"Luigi's in Hawthorne, met Marco. He wants two cases of the Auxey-Duresses and a sample of the Montepulciano."</i> I'll fill in the visit and ask for anything missing.</p>`;
+  const msgs=C.msgs.length?`<div id="vmsgs" class="vmsgs">${msgsHTML(C)}</div>`:`<p class="sub" style="margin:2px 0 8px">Say the account, who you met, and the bottles. For example: <i>"Luigi's in Hawthorne, met Marco. He wants two cases of the Auxey-Duresses and a sample of the Montepulciano."</i> I'll fill in the visit and ask for anything missing.</p>`;
   return `<div class="tell"><div class="tbh"><span class="av">${BEAU("20 72 60 60",34,34)}</span><b>Tell Beau your order</b>${C.msgs.length?`<button class="link" data-a="vchatreset" style="margin-left:auto;padding:0">Clear chat</button>`:""}</div>${msgs}
   <div class="tbar">${mic}<textarea id="vq" rows="1" placeholder="Speak or type the order…" ${C.busy?"disabled":""}>${esc(C.draft)}</textarea>${C.busy?`<button class="vsb" data-a="vstop" aria-label="Stop">■</button>`:`<button class="vsb" data-a="vsend" aria-label="Send">➤</button>`}</div></div>`;
 }
 function vVisit(){
   const V=S.visit,hist=S.visits.length?`<h3 style="margin:18px 0 4px">Past visits</h3>${S.visits.slice(0,12).map(vHist).join("")}`:"";
-  if(!V)return `<h2>Visits</h2><p class="sub">Log what you tasted with a client. I'll send you the recap.</p>
-  ${vTell()}<p class="sub" style="text-align:center;margin:6px 0">or start by hand</p>
-  <div class="card"><label class="fl">Client or account</label><input type="text" id="vnew" placeholder="For example: Luigi's, Hawthorne" autocomplete="off"><button class="btn" style="width:100%;margin-top:10px" data-a="vstart">Start a visit</button></div>${hist}`;
+  if(!V)return `<h2>Log a visit</h2><p class="sub">Two ways to begin. Use whichever is quicker right now.</p>
+  <div class="optt"><span>1</span><b>Speak or type the whole visit</b></div>
+  ${vTell()}
+  <div class="optor">or</div>
+  <div class="optt"><span>2</span><b>Start with the account name</b></div>
+  <div class="card"><label class="fl">Client or account</label><input type="text" id="vnew" placeholder="For example: Luigi's, Hawthorne" autocomplete="off"><button class="btn" style="width:100%;margin-top:10px" data-a="vstart">Start visit</button><p class="sub" style="margin:8px 0 0">Next you add bottles from Browse or Help me pick, or tell Beau what you discussed.</p></div>${hist}`;
   const rows=V.items.map(vRow).join("")||`<div class="empty">No bottles yet. Add some from Browse or Pick, or tap a bottle and choose how the client reacted.</div>`;
   return `<div class="crumb"><h2 style="margin:0">Visit</h2><button class="link" data-a="vdiscard">Discard</button></div>
   <div class="card"><label class="fl">Client or account</label><input type="text" data-vf="client" value="${esc(V.client)}" placeholder="Client name"><label class="fl" style="margin-top:8px">Who did you meet? (optional)</label><input type="text" data-vf="contact" value="${esc(V.contact||"")}" placeholder="First name, for the thank-you note"><label class="fl" style="margin-top:8px">Client's email (optional)</label><input type="email" data-vf="email" value="${esc(V.email||"")}" placeholder="name@restaurant.com" autocomplete="off" autocapitalize="off"><div class="sub" style="margin:6px 0 0">${fmtD(V.date)}</div></div>
