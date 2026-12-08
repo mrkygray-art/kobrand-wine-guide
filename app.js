@@ -74,7 +74,7 @@ const S={staff:LS("ptg_staff",false),food:null,pshown:24,tab:"home",q:"",type:"a
   ax:"body-sweet",hide:{},mapSel:null,
   open:"grid",
   tt:{stage:"pick",flight:null,idx:0,step:0,blind:true,ans:[]},
-  qz:null,pk:{step:0,food:null,like:null,off:0,ord:null},chat:{msgs:[],busy:false,draft:"",ctl:null,listening:false},done:LS("ptg_done",{})};
+  qz:null,pk:{step:0,food:null,like:null,off:0,ord:null},chat:{msgs:[],busy:false,draft:"",ctl:null,listening:false},vchat:{msgs:[],busy:false,draft:"",ctl:null,listening:false},done:LS("ptg_done",{})};
 const NAV=[["home","Home",'<path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/>'],["ask","Beau",'<path d="M21 12a8 8 0 0 1-11.7 7L4 20l1.1-4.6A8 8 0 1 1 21 12z"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.4-1 .9-1 1.7M12 16.5h.01"/>'],["pick","Pick",'<path d="M12 3l2.4 5.6L20 9.3l-4.2 3.9L17 19l-5-3-5 3 1.2-5.8L4 9.3l5.6-.7z"/>'],["explore","Browse",'<circle cx="11" cy="11" r="7"/><path d="M21 21l-5-5"/>'],["learn","Learn",'<path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 21V5"/>']];
 const NAVON={map:"learn",quiz:"learn",pair:"pick",taste:"learn"};
 
@@ -255,6 +255,52 @@ const TOOLS=[
    return {products_by_type:counts,matching_products:list.length,brands:brands};
   }}
 ];
+
+/* ---------- voice order tools (Beau fills in the visit) ---------- */
+function vEnsure(){if(!S.visit)S.visit=newVisit("");return S.visit}
+function vMissing(V){const m=[];if(!V.client)m.push("client_or_account_name");if(!V.contact)m.push("contact_name");if(!V.email)m.push("contact_email");return m}
+function vChanged(){saveVisit();if(S.tab==="visit"){const y=window.scrollY;render();window.scrollTo(0,y)}else vPillUpdate()}
+const ORDER_TOOLS=[
+ {name:"add_bottle",description:"Add a bottle to the current visit, or update it if already added. Use the id from search_catalog. cases = number of cases the client wants (0 if none). sample = true if the client wants a single sample bottle.",
+  inputSchema:{type:"object",properties:{id:{type:"string",description:"Bottle id from search results, like w12"},cases:{type:"number"},sample:{type:"boolean"},reaction:{type:"string",enum:["love","maybe","no"]},note:{type:"string"}},required:["id"]},
+  execute(a){
+   a=a||{};const it=BYID[a.id];if(!it)return {error:"unknown id; search the catalog first"};
+   const V=vEnsure();let x=vItem(a.id);
+   if(!x){x={id:a.id,r:"love",n:"",c:0,sm:false};V.items.push(x)}
+   if(typeof a.cases==="number")x.c=Math.max(0,Math.min(99,Math.round(a.cases)));
+   if(typeof a.sample==="boolean")x.sm=a.sample;
+   if(RX[a.reaction])x.r=a.reaction;
+   if(a.note)x.n=String(a.note).slice(0,200);
+   vChanged();
+   return {ok:true,bottle:it.brand+" "+it.name,cases:x.c,sample:x.sm,reaction:x.r,visit_now:vSum(V)};
+  }},
+ {name:"remove_bottle",description:"Remove a bottle from the current visit (when the rep says to take it off).",
+  inputSchema:{type:"object",properties:{id:{type:"string"}},required:["id"]},
+  execute(a){const V=vEnsure();V.items=V.items.filter(y=>y.id!==(a&&a.id));vChanged();return {ok:true,visit_now:vSum(V)}}},
+ {name:"update_visit",description:"Save customer details and notes on the current visit. Only pass fields the rep actually gave. Spoken emails must be converted to normal form (name@company.com).",
+  inputSchema:{type:"object",properties:{client:{type:"string",description:"Account or business name"},contact:{type:"string",description:"First name of the person met"},email:{type:"string",description:"Contact's email address"},note:{type:"string",description:"What was discussed (added to existing notes)"},follow_up:{type:"string"}}},
+  execute(a){
+   a=a||{};const V=vEnsure();
+   if(a.client)V.client=String(a.client).slice(0,80);
+   if(a.contact)V.contact=String(a.contact).slice(0,60);
+   if(a.email){const e=String(a.email).trim().toLowerCase().replace(/\s+/g,"");if(/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e))V.email=e;else return {error:"that does not look like a valid email; ask the rep to repeat it"}}
+   if(a.note)V.note=(V.note?V.note+"\n":"")+String(a.note).slice(0,500);
+   if(a.follow_up)V.follow=String(a.follow_up).slice(0,200);
+   vChanged();
+   return {ok:true,visit:{client:V.client,contact:V.contact,email:V.email||"",bottles:vSum(V)},still_missing:vMissing(V)};
+  }}
+];
+const ALLTOOLS=TOOLS.concat(ORDER_TOOLS);
+function orderPrompt(){
+  return `You are "Beau Deaux", the bow-tie wine bottle assistant inside the Kobrand app. A Kobrand sales rep is dictating or typing what happened on a client visit. Speech-to-text can be garbled, so be forgiving with bottle names. Your job: fill in the visit with your tools, then ask for any missing customer info.
+STEPS
+1. For every bottle mentioned, call search_catalog (try the brand or a key word from the name). If one result clearly matches, call add_bottle with the id. If it is truly ambiguous, ask which one in one short line and name up to 3 options. If it is not in the catalog, say so.
+2. Quantities: "a case" or "case of" = 1 case. "two cases" = 2. "sample", "single bottle", "bottle to try" = sample true. A bottle can have both cases and a sample. If the rep gives no quantity, add it with cases 0 and no sample. Use reaction "love" unless the rep says the client was lukewarm ("maybe") or passed ("no").
+3. Customer details (account name, contact's first name, contact's email, what they discussed, follow-up) go in update_visit. Convert spoken emails ("marco at luigis dot com") to name@company.com and read it back once so the rep can confirm.
+4. Corrections like "take that off" use remove_bottle.
+5. Finish with 2 to 4 short lines: what you added, in plain words, then ask ONLY for what is still missing (account name, contact name, contact email), one short question. If nothing is missing, say the visit is ready and mention the rep can tap Show client or Email.
+RULES: Never invent bottles, prices or availability, and never take prices or payment details. Do not use [[id]] markers. Be brief and friendly, no headings. Alcohol is for adults 21+.`;
+}
 function askPrompt(){
   return `You are "Beau Deaux" (Beau for short), a cheerful, dapper bottle wearing a bow tie, and the friendly wine guide inside the Kobrand Wine & Spirits portfolio app. Readers are Kobrand sales staff and their clients, many of them wine beginners. ${S.staff?"This viewer is in Team view (a Kobrand employee); you may help with talk tracks and how to present a bottle.":"This viewer is in Guest view (a client or learner)."}
 RULES
@@ -270,12 +316,12 @@ RULES
 }
 function askText(m){return m.q||m.t}
 
-async function serverChat(C,signal){
+async function serverChat(C,signal,mode){
   let raw=C.msgs.slice(0,-1).filter(m=>!(m.r==="a"&&m.err)).slice(-9).map(m=>({role:m.r==="u"?"user":"assistant",content:askText(m).slice(0,1200)}));
   const msgs=[];raw.forEach(m=>{const l=msgs[msgs.length-1];if(l&&l.role===m.role)l.content+="\n"+m.content;else msgs.push(m)});
   while(msgs.length&&msgs[0].role!=="user")msgs.shift();
   for(let n=0;n<6;n++){
-    const r=await fetch("/api/chat",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({messages:msgs,staff:!!S.staff}),signal:signal});
+    const r=await fetch("/api/chat",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({messages:msgs,staff:!!S.staff,mode:mode==="order"?"order":"ask"}),signal:signal});
     if(r.status===503)throw {code:"not_configured"};
     if(r.status===429)throw {code:"rate_limited"};
     if(!r.ok)throw {code:"error"};
@@ -283,7 +329,7 @@ async function serverChat(C,signal){
     if(j.stop_reason==="tool_use"){
       msgs.push({role:"assistant",content:blocks});
       const results=blocks.filter(b=>b.type==="tool_use").map(b=>{
-        const t=TOOLS.find(x=>x.name===b.name);let out;
+        const t=(mode==="order"?ALLTOOLS:TOOLS).find(x=>x.name===b.name);let out;
         try{out=t?t.execute(b.input):{error:"unknown tool"}}catch(e){out={error:"tool failed"}}
         return {type:"tool_result",tool_use_id:b.id,content:JSON.stringify(out).slice(0,6000)};
       });
@@ -293,23 +339,24 @@ async function serverChat(C,signal){
   }
   return "That one took too many steps. Try asking in a simpler way.";
 }
-async function askSend(text,shown){
-  const C=S.chat;if(C.busy)return;text=(text||"").trim();if(!text)return;
+async function askSend(text,shown,mode){
+  const order=mode==="order",C=order?S.vchat:S.chat;if(C.busy)return;text=(text||"").trim();if(!text)return;
   C.msgs.push({r:"u",t:shown||text,q:text});C.msgs.push({r:"a",t:""});C.draft="";C.busy=true;
-  render();askScroll();
-  const hist=C.msgs.slice(0,-1).slice(-9).map(m=>(m.r==="u"?"Guest: ":"Beau: ")+askText(m).slice(0,1200)).join("\n");
-  const input=askPrompt()+"\n\nCONVERSATION SO FAR (oldest first)\n"+hist+"\n\nReply now as Beau to the last Guest message.";
+  render();order?vScroll():askScroll();
+  const who=order?"Rep: ":"Guest: ";
+  const hist=C.msgs.slice(0,-1).slice(-9).map(m=>(m.r==="u"?who:"Beau: ")+askText(m).slice(0,1200)).join("\n");
+  const input=(order?orderPrompt()+"\n\nCURRENT VISIT: "+JSON.stringify({client:(S.visit||{}).client||"",contact:(S.visit||{}).contact||"",email:(S.visit||{}).email||"",bottles:S.visit?vSum(S.visit):"none yet"}):askPrompt())+"\n\nCONVERSATION SO FAR (oldest first)\n"+hist+"\n\nReply now as Beau to the last "+(order?"Rep":"Guest")+" message.";
   const bub=C.msgs[C.msgs.length-1];
   try{
     let smp=S.sample||null;
     if(!smp&&typeof claude!=="undefined"&&claude.use){try{smp=await claude.use("sample")}catch(e){smp=null}}
     C.ctl=new AbortController();
     if(!smp){
-      bub.t=await serverChat(C,C.ctl.signal)||"Hmm, I came up empty. Try asking another way.";
+      bub.t=await serverChat(C,C.ctl.signal,mode)||"Hmm, I came up empty. Try asking another way.";
       return;
     }
     S.sample=smp;
-    const r=await smp(input,{tools:TOOLS,cache:false,signal:C.ctl.signal,modelTier:"default",onText:o=>{bub.t=o.text;askLive()}});
+    const r=await smp(input,{tools:order?ALLTOOLS:TOOLS,cache:false,signal:C.ctl.signal,modelTier:"default",onText:o=>{bub.t=o.text;order?vLive():askLive()}});
     bub.t=(r&&r.text)||bub.t||"Hmm, I came up empty. Try asking another way.";
   }catch(e){
     const c=e&&e.code;
@@ -317,10 +364,35 @@ async function askSend(text,shown){
     if(c!=="aborted"&&!(e&&e.text))bub.err=1;
   }finally{
     C.busy=false;C.ctl=null;
-    if(S.tab==="ask"){render();askScroll()}
+    if(order){if(S.tab==="visit"){render();vScroll()}}
+    else if(S.tab==="ask"){render();askScroll()}
   }
 }
 function askScroll(){setTimeout(()=>window.scrollTo(0,document.body.scrollHeight),30)}
+function vScroll(){setTimeout(()=>{const e=$("vmsgs");if(e)e.scrollTop=e.scrollHeight},30)}
+function vLive(){const el=$("vmsgs");if(el&&S.tab==="visit"){el.innerHTML=msgsHTML(S.vchat);vScroll()}}
+const SRC=window.SpeechRecognition||window.webkitSpeechRecognition;
+function voicePaint(C,btn){const b=document.querySelector(btn);if(b)b.classList.toggle("on",!!C.listening)}
+function voiceStart(C,ta,btn,auto){
+  const d=S.dict;
+  if(d){
+    if(C.listening){d.stop();return}
+    let base=(ta()||{}).value||"";
+    d.onPartial&&d.onPartial(o=>{const t=ta();if(t)t.value=(base?base+" ":"")+o.text});
+    d.onFinal&&d.onFinal(o=>{base=(base?base+" ":"")+o.text;C.draft=base;const t=ta();if(t)t.value=base;if(auto)auto()});
+    d.onState&&d.onState(o=>{C.listening=o.state==="listening";voicePaint(C,btn)});
+    d.start().catch(()=>{});return;
+  }
+  if(!SRC){alert("Voice isn't available in this browser. Tap the text box and use the microphone on your keyboard instead.");return}
+  if(C.rec){C.rec.stop();return}
+  const r=new SRC();r.lang="en-US";r.interimResults=true;r.continuous=false;C.rec=r;
+  let got="";
+  r.onstart=()=>{C.listening=true;voicePaint(C,btn)};
+  r.onresult=e=>{let t="";for(let i=0;i<e.results.length;i++)t+=e.results[i][0].transcript;got=t;const el=ta();if(el)el.value=t;C.draft=t};
+  r.onerror=e=>{if(e&&(e.error==="not-allowed"||e.error==="service-not-allowed"))alert("Microphone is blocked. Allow the microphone for this site in your browser settings.")};
+  r.onend=()=>{C.listening=false;C.rec=null;voicePaint(C,btn);if(got.trim()&&auto)auto()};
+  try{r.start()}catch(e){C.rec=null}
+}
 function askLive(){const el=$("msgs");if(el&&S.tab==="ask"){el.innerHTML=msgsHTML();askScroll()}}
 function fmt(t){
   t=String(t||"").replace(/\[\[[^\]]*$/,"");
@@ -333,8 +405,8 @@ function fmt(t){
   return {html:blocks,ids:ids};
 }
 function bcard(id){const it=BYID[id];return `<button class="bc" data-a="open" data-v="${id}" style="--c:${TYPES[it.type].c}"><span class="pic">${art(it)}</span><span><small>${esc(it.brand)}</small><div class="nm">${esc(it.name)}</div><div class="og">${esc(it.origin)}${it.score?" · "+esc(it.score.split(" ")[0])+" pts":""}</div></span><span class="go">›</span></button>`}
-function msgsHTML(){
-  const C=S.chat;
+function msgsHTML(C){
+  C=C||S.chat;
   return C.msgs.map((m,i)=>{
     if(m.r==="u")return `<div class="bub u">${esc(m.t)}</div>`;
     const last=i===C.msgs.length-1,f=fmt(m.t);
@@ -347,7 +419,7 @@ function vAsk(){
   const head=`<div class="askhead"><span class="av">${BEAU("20 72 60 60",46,46)}</span><div><h2>Beau Deaux</h2><p class="sub">Your Kobrand wine guide. Ask me anything.</p></div></div>`;
   const body=C.msgs.length?`<div id="msgs">${msgsHTML()}</div><button class="link" data-a="askreset">Start a new chat</button>`:
    `<div class="beauhero">${BEAU("0 0 100 164",96,157,"bob")}</div><div class="bub a"><p>Hi, I'm <b>Beau Deaux</b>, your bottle buddy. Not sure what to pour, what a word means, or which bottle fits? Ask me. I know the whole Kobrand list.</p></div><div class="sugs">${SUGS.map((q,i)=>`<button data-a="asksug" data-v="${i}">${esc(q)}</button>`).join("")}</div><div id="msgs"></div>`;
-  const mic=S.mic?`<button class="mic ${C.listening?"on":""}" data-a="askmic" aria-label="Speak">🎤</button>`:"";
+  const mic=(S.mic||SRC)?`<button class="mic ${C.listening?"on":""}" data-a="askmic" aria-label="Speak">🎤</button>`:"";
   return head+body+`<div style="height:84px"></div><div class="askbar">${mic}<textarea id="askq" rows="1" placeholder="Ask about any wine, food or word…" ${C.busy?"disabled":""}>${esc(C.draft)}</textarea>${C.busy?`<button data-a="askstop" aria-label="Stop">■</button>`:`<button data-a="asksend" aria-label="Send">➤</button>`}</div>`;
 }
 if(typeof claude!=="undefined"&&claude.use){claude.use("dictation").then(d=>{if(d){S.mic=d;S.dict=d}}).catch(()=>{})}
@@ -571,22 +643,30 @@ function vHist(v){
   const n=v.items.length;
   return `<div class="card vhist"><div><b>${esc(v.client||"Client")}</b><div class="sub" style="margin:0">${fmtD(v.date)} · ${n} bottle${n===1?"":"s"}</div></div><div class="vbt"><button class="btn alt sm" data-a="vhmail" data-v="${v.id}">Email</button><button class="btn alt sm" data-a="vreopen" data-v="${v.id}"${S.visit?" disabled":""}>Reopen</button></div></div>`;
 }
+function vTell(){
+  const C=S.vchat,mic=(S.mic||SRC)?`<button class="vmicb ${C.listening?"on":""}" data-a="vmic" aria-label="Speak" ${C.busy?"disabled":""}>🎤</button>`:"";
+  const msgs=C.msgs.length?`<div id="vmsgs" class="vmsgs">${msgsHTML(C)}</div>`:`<p class="sub" style="margin:2px 0 8px">Just talk. For example: <i>"Luigi's in Hawthorne, met Marco. He wants two cases of the Auxey-Duresses and a sample of the Montepulciano."</i> I'll fill in the visit and ask for anything missing.</p>`;
+  return `<div class="tell"><div class="tbh"><span class="av">${BEAU("20 72 60 60",34,34)}</span><b>Tell Beau your order</b>${C.msgs.length?`<button class="link" data-a="vchatreset" style="margin-left:auto;padding:0">Clear chat</button>`:""}</div>${msgs}
+  <div class="tbar">${mic}<textarea id="vq" rows="1" placeholder="Speak or type the order…" ${C.busy?"disabled":""}>${esc(C.draft)}</textarea>${C.busy?`<button class="vsb" data-a="vstop" aria-label="Stop">■</button>`:`<button class="vsb" data-a="vsend" aria-label="Send">➤</button>`}</div></div>`;
+}
 function vVisit(){
   const V=S.visit,hist=S.visits.length?`<h3 style="margin:18px 0 4px">Past visits</h3>${S.visits.slice(0,12).map(vHist).join("")}`:"";
   if(!V)return `<h2>Visits</h2><p class="sub">Log what you tasted with a client. I'll send you the recap.</p>
+  ${vTell()}<p class="sub" style="text-align:center;margin:6px 0">or start by hand</p>
   <div class="card"><label class="fl">Client or account</label><input type="text" id="vnew" placeholder="For example: Luigi's, Hawthorne" autocomplete="off"><button class="btn" style="width:100%;margin-top:10px" data-a="vstart">Start a visit</button></div>${hist}`;
   const rows=V.items.map(vRow).join("")||`<div class="empty">No bottles yet. Add some from Browse or Pick, or tap a bottle and choose how the client reacted.</div>`;
   return `<div class="crumb"><h2 style="margin:0">Visit</h2><button class="link" data-a="vdiscard">Discard</button></div>
-  <div class="card"><label class="fl">Client or account</label><input type="text" data-vf="client" value="${esc(V.client)}" placeholder="Client name"><label class="fl" style="margin-top:8px">Who did you meet? (optional)</label><input type="text" data-vf="contact" value="${esc(V.contact||"")}" placeholder="First name, for the thank-you note"><div class="sub" style="margin:6px 0 0">${fmtD(V.date)}</div></div>
+  <div class="card"><label class="fl">Client or account</label><input type="text" data-vf="client" value="${esc(V.client)}" placeholder="Client name"><label class="fl" style="margin-top:8px">Who did you meet? (optional)</label><input type="text" data-vf="contact" value="${esc(V.contact||"")}" placeholder="First name, for the thank-you note"><label class="fl" style="margin-top:8px">Client's email (optional)</label><input type="email" data-vf="email" value="${esc(V.email||"")}" placeholder="name@restaurant.com" autocomplete="off" autocapitalize="off"><div class="sub" style="margin:6px 0 0">${fmtD(V.date)}</div></div>
+  ${vTell()}
   <div class="vsum"><b>${esc(vSum(V))}</b><button class="btn sm" data-a="vclient"${V.items.length?"":" disabled"}>👀 Show client</button></div>
   <div class="two" style="margin:8px 0"><button class="big" data-a="vadd" data-v="explore"><em>🔍</em><b>Browse</b><span>add bottles</span></button><button class="big" data-a="vadd" data-v="pick"><em>✨</em><b>Help me pick</b><span>add bottles</span></button></div>
   ${rows}
   <div class="card"><label class="fl">What did you talk about?</label><textarea data-vf="note" placeholder="Needs a by-the-glass red. Menu changes in January.">${esc(V.note)}</textarea><label class="fl" style="margin-top:8px">Follow up</label><input type="text" data-vf="follow" value="${esc(V.follow)}" placeholder="Send samples Friday"><label class="chk"><input type="checkbox" data-a="vshown"${V.shown?" checked":""}> Show my notes and follow-up on the client screen</label></div>
-  <div class="card"><label class="fl">Send my recap to</label><input type="email" data-rf="email" value="${esc(S.rep.email)}" placeholder="your email" autocomplete="email" style="margin-bottom:8px"><input type="tel" data-rf="phone" value="${esc(S.rep.phone)}" placeholder="your mobile number (for text)" autocomplete="tel"><div class="sub" style="margin:6px 0 0">Saved on this phone only.</div></div>
-  <button class="btn" style="width:100%" data-a="vmail">✉️ Email me the recap</button>
+  <div class="card"><label class="fl">Who gets the email?</label><div class="seg"><button class="${V.cc?"":"on"}" data-a="vcc" data-v="0">Just me</button><button class="${V.cc?"on":""}" data-a="vcc" data-v="1">Me + client</button></div><div class="sub" style="margin:4px 0 10px">${V.cc?(V.email?"The client gets a clean summary of their picks (no internal notes). You are copied.":"Add the client's email above. The client gets a clean summary and you are copied."):"You get the full recap with your notes and a draft thank-you."}</div><label class="fl">My details</label><input type="text" data-rf="name" value="${esc(S.rep.name||"")}" placeholder="your name (for the sign-off)" autocomplete="name" style="margin-bottom:8px"><input type="email" data-rf="email" value="${esc(S.rep.email)}" placeholder="your email" autocomplete="email" style="margin-bottom:8px"><input type="tel" data-rf="phone" value="${esc(S.rep.phone)}" placeholder="your mobile number (for text)" autocomplete="tel"><div class="sub" style="margin:6px 0 0">Saved on this phone only.</div></div>
+  <button class="btn" style="width:100%" data-a="vmail">${V.cc?"✉️ Email client + me":"✉️ Email me the recap"}</button>
   <div class="two" style="margin:8px 0"><button class="btn alt" data-a="vsms">💬 Text me</button><button class="btn alt" data-a="vcopy">Copy</button></div>
   <button class="more" data-a="vfinish">Finish visit</button>
-  <p class="sub" style="text-align:center">The email includes a draft thank-you note for the client.</p>${hist}`;
+  <p class="sub" style="text-align:center">${V.cc?"Opens a draft in your mail app. Review it, then tap send.":"Your recap includes a draft thank-you note for the client."}</p>${hist}`;
 }
 function vClient(){
   const V=S.visit;if(!V)return "";
@@ -611,11 +691,25 @@ function vPillUpdate(){
   el.style.display=show?"":"none";
   if(show){el.innerHTML=`<i></i>${esc(S.visit.client||"Visit")} · ${esc(vSum(S.visit))} ›`}
 }
+function clientMailText(v){
+  const L=["Hi "+(v.contact||"there")+",","","Thank you for your time today. Here is a recap of what we tasted and talked about.",""];
+  const line=x=>{const it=BYID[x.id];return "- "+vName(x)+(it&&it.origin?" ("+it.origin+")":"")+(vTag(x)?" ["+vTag(x)+"]":"")+(v.shown&&x.n?": "+x.n:"")};
+  const picks=v.items.filter(x=>x.r==="love"||x.c||x.sm),mb=v.items.filter(x=>x.r==="maybe"&&!x.c&&!x.sm);
+  if(picks.length){L.push("YOUR PICKS");picks.forEach(x=>L.push(line(x)));L.push("")}
+  if(mb.length){L.push("WORTH ANOTHER LOOK");mb.forEach(x=>L.push(line(x)));L.push("")}
+  if(v.shown&&v.note)L.push("WHAT WE TALKED ABOUT",v.note,"");
+  L.push("NEXT STEPS",(v.shown&&v.follow)?v.follow:"I will follow up with availability and pricing.","");
+  L.push("Quantities are for discussion. Pricing and availability to be confirmed. Please enjoy responsibly. 21+.","","Best,",S.rep.name||"");
+  return L.join("\n");
+}
 function vSend(kind,v){
   v=v||S.visit;if(!v)return;
   const subj="Visit recap: "+(v.client||"Client")+" ("+fmtD(v.date)+")";
   let url;
-  if(kind==="mail")url="mailto:"+encodeURIComponent(S.rep.email||"")+"?subject="+encodeURIComponent(subj)+"&body="+encodeURIComponent(recapText(v,true));
+  if(kind==="mail"&&v.cc&&v.email){
+    url="mailto:"+encodeURIComponent(v.email)+"?"+(S.rep.email?"cc="+encodeURIComponent(S.rep.email)+"&":"")+"subject="+encodeURIComponent("Your selections from today: "+(v.client||""))+"&body="+encodeURIComponent(clientMailText(v));
+  }
+  else if(kind==="mail")url="mailto:"+encodeURIComponent(S.rep.email||"")+"?subject="+encodeURIComponent(subj)+"&body="+encodeURIComponent(recapText(v,true));
   else url="sms:"+(S.rep.phone||"").replace(/[^\d+]/g,"")+"?body="+encodeURIComponent(smsText(v));
   location.href=url;
 }
@@ -677,8 +771,8 @@ const H={
    S.visits.unshift(V);S.visit=null;saveVisit();render();window.scrollTo(0,0);
  },
  vreopen(v){if(S.visit)return;const i=S.visits.findIndex(x=>String(x.id)===String(v));if(i<0)return;S.visit=S.visits.splice(i,1)[0];saveVisit();render();window.scrollTo(0,0)},
- vhmail(v){const x=S.visits.find(y=>String(y.id)===String(v));if(x)vSend("mail",x)},
- vmail(){if(!S.rep.email&&!confirm("No email saved. Your mail app will ask who to send to. Continue?"))return;vSend("mail")},
+ vhmail(v){const x=S.visits.find(y=>String(y.id)===String(v));if(x)vSend("mail",Object.assign({},x,{cc:false}))},
+ vmail(){const V=S.visit;if(V.cc&&!V.email){alert("Add the client's email first, or switch to Just me.");return}if(!S.rep.email&&!confirm("No email saved for you. Your mail app will ask. Continue?"))return;vSend("mail")},
  vsms(){if(!S.rep.phone&&!confirm("No number saved. Your messages app will ask who to text. Continue?"))return;vSend("sms")},
  vcopy(){
    const t=recapText(S.visit,true);
@@ -691,15 +785,12 @@ const H={
  askstop(){if(S.chat.ctl)S.chat.ctl.abort()},
  askgo(){S.tab="ask";renderSheet(null);render();window.scrollTo(0,0)},
  askbottle(v){const it=BYID[v];S.tab="ask";renderSheet(null);render();askSend("Explain "+it.brand+" "+it.name+" ("+v+") to a beginner: what it tastes like, what to eat with it, and one similar bottle.","Tell me about "+it.name)},
- askmic(){
-   const C=S.chat,d=S.dict;if(!d)return;
-   if(C.listening){d.stop();return}
-   let base=($("askq")||{}).value||"";
-   d.onPartial&&d.onPartial(o=>{const t=$("askq");if(t&&S.tab==="ask")t.value=(base?base+" ":"")+o.text});
-   d.onFinal&&d.onFinal(o=>{base=(base?base+" ":"")+o.text;C.draft=base;const t=$("askq");if(t)t.value=base});
-   d.onState&&d.onState(o=>{C.listening=o.state==="listening";if(S.tab==="ask"){const b=document.querySelector(".askbar .mic");if(b)b.classList.toggle("on",C.listening)}});
-   d.start().catch(()=>{});
- },
+ askmic(){voiceStart(S.chat,()=>$("askq"),".askbar .mic",null)},
+ vmic(){voiceStart(S.vchat,()=>$("vq"),".vmicb",()=>H.vsend())},
+ vsend(){const t=$("vq");askSend(t?t.value:S.vchat.draft,null,"order")},
+ vstop(){if(S.vchat.ctl)S.vchat.ctl.abort()},
+ vchatreset(){const C=S.vchat;if(C.ctl)C.ctl.abort();S.vchat={msgs:[],busy:false,draft:"",ctl:null,listening:false};render()},
+ vcc(v){if(S.visit){S.visit.cc=v==="1";saveVisit();render()}},
 
  pkfood(v){S.pk={step:1,food:v,like:null,off:0,ord:null};render();window.scrollTo(0,0)},
  pklike(v){S.pk.like=v;S.pk.step=2;S.pk.off=0;S.pk.ord=null;render();window.scrollTo(0,0)},
@@ -790,13 +881,15 @@ document.addEventListener("click",e=>{
   if(H[a]){e.stopPropagation&&0;H[a](el.dataset.v,el,e)}
 });
 document.addEventListener("keydown",e=>{
+  if(e.key==="Enter"&&!e.shiftKey&&e.target&&e.target.id==="vq"){e.preventDefault();H.vsend();return}
   if(e.key==="Enter"&&!e.shiftKey&&e.target&&e.target.id==="askq"){e.preventDefault();H.asksend();return}
   if(e.key==="Enter"&&e.target.matches&&e.target.matches("[data-a][role=button]"))e.target.click();
   if(e.key==="Escape"&&S.sheet)renderSheet(null);
 });
 document.addEventListener("input",e=>{
   const t=e.target;
-  if(t.id==="askq"){S.chat.draft=t.value;t.style.height="auto";t.style.height=Math.min(t.scrollHeight,110)+"px"}
+  if(t.id==="vq"){S.vchat.draft=t.value;t.style.height="auto";t.style.height=Math.min(t.scrollHeight,100)+"px"}
+  else if(t.id==="askq"){S.chat.draft=t.value;t.style.height="auto";t.style.height=Math.min(t.scrollHeight,110)+"px"}
   else if(t.dataset&&t.dataset.vf&&S.visit){S.visit[t.dataset.vf]=t.value;saveVisit();vPillUpdate()}
   else if(t.dataset&&t.dataset.vn){const x=vItem(t.dataset.vn);if(x){x.n=t.value;saveVisit()}}
   else if(t.dataset&&t.dataset.rf){S.rep[t.dataset.rf]=t.value.trim();SV("ptg_rep",S.rep)}
