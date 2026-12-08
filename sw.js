@@ -1,5 +1,5 @@
 // Network-first cache so the guide still opens with weak signal in the field.
-const V = "beau-v10";
+const V = "beau-v11";
 const SHELL = ["/", "/app.js", "/companion.js", "/help.js", "/data.js", "/imgids.js", "/manifest.webmanifest"];
 self.addEventListener("install", e => {
   e.waitUntil(caches.open(V).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));
