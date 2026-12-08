@@ -56,8 +56,8 @@ const HELP=[
  kw:"map style compare dots chart axes sweetness body"},
 {id:"visit",icon:"📋",title:"Log a client visit",tab:"visit",team:true,
  summary:"Record what a client tasted and wants.",
- steps:["Open the Visit tab. Start one of two ways: speak or type the whole visit to Beau (option 1), or type the account name and tap Start visit (option 2).","Tap Browse or Help me pick to add bottles. A green bar shows your visit while you browse.","On a bottle, tap ❤️ Loved it, 🤔 Maybe or 👎 Not for them.","Add a quick note on a bottle, notes about the talk, and a follow-up.","Tap Finish visit to save it to Past visits. Discard throws it away."],
- tips:["New to this? On the Visit tab tap Load sample visit, add your email under My details and send yourself the recap.","Visits are saved on this phone only. The emailed recap is your backup.","In Past visits you can Email a visit again or Reopen it."],
+ steps:["Open the Visit tab. Start one of two ways: speak or type the whole visit to Beau (option 1), or type the account name and tap Start visit (option 2).","Tap Browse or Help me pick to add bottles. A green bar shows your visit while you browse.","On a bottle, tap ❤️ Loved it, 🤔 Maybe or 👎 Not for them.","Add a quick note on a bottle, notes about the talk, and a follow-up.","Tap Finish visit to save it to Past visits. Delete visit throws it away."],
+ tips:["New to this? On the Visit tab tap Load sample visit, add your email under My details and send yourself the recap.","Visits are saved on this phone only. The emailed recap is your backup.","In Past visits you can Email a visit again, Reopen it or Delete it. Delete all past visits clears the list."],
  kw:"visit client account log start finish discard notes follow up past visits record meeting"},
 {id:"cases",icon:"📦",title:"Cases and samples",tab:"visit",team:true,
  summary:"Say how many cases a client wants, or a single sample bottle.",
@@ -74,17 +74,17 @@ const HELP=[
  steps:["In a visit, tap 👀 Show client.","The client sees Your picks (with cases and samples) and Worth another look, with photos.","Bottles marked Not for them are never shown.","Tick Show my notes and follow-up on the client screen if you want them to see those.","Tap Back to my notes to return."],
  tips:["Your private notes stay hidden unless you tick that box."],
  kw:"show client present screen hand over display picks summary"},
-{id:"email",icon:"✉️",title:"Email or text the recap",tab:"visit",team:true,
+{id:"email",icon:"✉️",title:"Email the recap",tab:"visit",team:true,
  summary:"Send yourself the summary, and the client too if you choose.",
- steps:["In the Visit tab, fill in My details once: your name, email and mobile number.","Under Who gets the email?, choose Just me or Me + client.","Just me sends you the full recap with your notes and a draft thank-you note.","Me + client emails the client a clean summary of their picks and copies you. Add their email in the client card first.","Tap the email button, review the draft in your mail app and press send. Text me and Copy are also there."],
+ steps:["In the Visit tab, fill in My details once: your name and email.","Under Who gets the email?, choose Just me or Me + client.","Just me sends you the full recap with your notes and a draft thank-you note.","Me + client emails the client a clean summary of their picks and copies you. Add their email in the client card first.","Tap the email button, review the draft in your mail app and press send. Copy recap is also there."],
  tips:["Nothing is sent automatically. You always review and send it yourself.","The client email never includes your private notes unless you ticked the box to show them."],
- kw:"email text sms recap send client copy summary thank you note mail share"},
+ kw:"email recap send client copy summary thank you note mail share"},
 {id:"fix",icon:"🛠️",title:"Something not working?",tab:null,
  summary:"Quick fixes.",
  steps:["Beau says he is not switched on: the site owner needs to add the AI key.","🎤 does nothing: allow the microphone for the site in your browser settings, or use your keyboard's microphone.","App looks old: close it completely and reopen it, twice if needed.","Email does not open: set a default mail app on your phone.","Visits or saved bottles missing: they live on one phone and one browser. Clearing browser data erases them."],
  tips:[],kw:"problem fix trouble error not working broken help bug missing lost mic email old"}
 ];
 const WHATSNEW=[
-{d:"Dec 8, 2026",t:["Try a sample visit: a practice Southern California distributor visit with cases and samples, so you can email yourself a recap.","Visit tab is clearer: two numbered ways to start (speak it, or enter the account), and the button now says Start visit.","The app is now built for Kobrand reps: Guest view is gone and the team tools are always on."]},
+{d:"Dec 8, 2026",t:["Delete a past visit (or all of them), and Text me is gone so recaps go by email.","Try a sample visit: a practice Southern California distributor visit with cases and samples, so you can email yourself a recap.","Visit tab is clearer: two numbered ways to start (speak it, or enter the account), and the button now says Start visit.","The app is now built for Kobrand reps: Guest view is gone and the team tools are always on."]},
 {d:"Dec 7, 2026",t:["Help section with search and ? buttons on every screen.","Tell Beau your order: speak or type a visit and Beau fills it in.","Email the client as well as yourself, with a clean client-friendly summary.","Cases and sample bottles, plus a Show client screen.","Log client visits and email or text yourself a recap.","Help me pick now gives a fresh random set within your answers.","Install Beau on your phone, with its own icon."]}
 ];

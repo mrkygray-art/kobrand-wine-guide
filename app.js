@@ -624,13 +624,6 @@ function recapText(v,full){
   }
   return L.join("\n");
 }
-function smsText(v){
-  const g=k=>v.items.filter(x=>x.r===k).map(x=>vName(x)+(vTag(x)?" ("+vTag(x)+")":"")).join("; ");
-  const P=["Visit "+(v.client||"")+" "+fmtD(v.date)+"."];
-  if(g("love"))P.push("Loved: "+g("love")+".");if(g("maybe"))P.push("Maybe: "+g("maybe")+".");if(g("no"))P.push("Pass: "+g("no")+".");
-  if(v.note)P.push("Notes: "+v.note);if(v.follow)P.push("Follow up: "+v.follow);
-  return P.join(" ");
-}
 function vRefresh(){
   const sh=document.querySelector(".sheet"),top=sh?sh.scrollTop:0;
   if(S.sheet)renderSheet(S.sheet);
@@ -651,7 +644,7 @@ function vRow(x){
 }
 function vHist(v){
   const n=v.items.length;
-  return `<div class="card vhist"><div><b>${esc(v.client||"Client")}</b><div class="sub" style="margin:0">${fmtD(v.date)} · ${n} bottle${n===1?"":"s"}</div></div><div class="vbt"><button class="btn alt sm" data-a="vhmail" data-v="${v.id}">Email</button><button class="btn alt sm" data-a="vreopen" data-v="${v.id}"${S.visit?" disabled":""}>Reopen</button></div></div>`;
+  return `<div class="card vhist"><div><b>${esc(v.client||"Client")}</b><div class="sub" style="margin:0">${fmtD(v.date)} · ${n} bottle${n===1?"":"s"}</div></div><div class="vbt"><button class="btn alt sm" data-a="vhmail" data-v="${v.id}">Email</button><button class="btn alt sm" data-a="vreopen" data-v="${v.id}"${S.visit?" disabled":""}>Reopen</button><button class="btn alt sm" data-a="vhdel" data-v="${v.id}" aria-label="Delete visit">Delete</button></div></div>`;
 }
 function vTell(){
   const C=S.vchat,mic=(S.mic||SRC)?`<button class="vmicb ${C.listening?"on":""}" data-a="vmic" aria-label="Speak" ${C.busy?"disabled":""}>🎤</button>`:"";
@@ -660,7 +653,7 @@ function vTell(){
   <div class="tbar">${mic}<textarea id="vq" rows="1" placeholder="Speak or type the order…" ${C.busy?"disabled":""}>${esc(C.draft)}</textarea>${C.busy?`<button class="vsb" data-a="vstop" aria-label="Stop">■</button>`:`<button class="vsb" data-a="vsend" aria-label="Send">➤</button>`}</div></div>`;
 }
 function vVisit(){
-  const V=S.visit,hist=S.visits.length?`<h3 style="margin:18px 0 4px">Past visits</h3>${S.visits.slice(0,12).map(vHist).join("")}`:"";
+  const V=S.visit,hist=S.visits.length?`<h3 style="margin:18px 0 4px">Past visits</h3>${S.visits.slice(0,12).map(vHist).join("")}<button class="link" data-a="vhclear" style="padding:8px 0">Delete all past visits</button>`:"";
   if(!V)return `<h2>Log a visit</h2><p class="sub">Two ways to begin. Use whichever is quicker right now.</p>
   <div class="optt"><span>1</span><b>Speak or type the whole visit</b></div>
   ${vTell()}
@@ -669,16 +662,16 @@ function vVisit(){
   <div class="card"><label class="fl">Client or account</label><input type="text" id="vnew" placeholder="For example: Luigi's, Hawthorne" autocomplete="off"><button class="btn" style="width:100%;margin-top:10px" data-a="vstart">Start visit</button><p class="sub" style="margin:8px 0 0">Next you add bottles from Browse or Help me pick, or tell Beau what you discussed.</p></div>
   <div class="card" style="border-style:dashed"><b>New here? Try a sample visit</b><p class="sub" style="margin:4px 0 10px">Loads a practice visit to a Southern California distributor with cases and single-bottle samples. Add your email and send yourself the recap to see how it works.</p><button class="btn alt" style="width:100%" data-a="vsample">Load sample visit</button></div>${hist}`;
   const rows=V.items.map(vRow).join("")||`<div class="empty">No bottles yet. Add some from Browse or Pick, or tap a bottle and choose how the client reacted.</div>`;
-  return `<div class="crumb"><h2 style="margin:0">Visit</h2><button class="link" data-a="vdiscard">Discard</button></div>
-  ${V.sample?`<div class="card" style="background:#FFF6E0;border-color:#E8C873"><b>This is a practice visit</b><p class="sub" style="margin:4px 0 0">1. Scroll to <b>My details</b> and type your email.<br>2. Tap <b>Email me the recap</b>. A draft opens in your mail app.<br>3. Tap send in your mail app to receive it. You can also switch to <b>Me + client</b> and use your own email as the client to see the client version.<br>Tap <b>Discard</b> at the top when you are done.</p></div>`:""}<div class="card"><label class="fl">Client or account</label><input type="text" data-vf="client" value="${esc(V.client)}" placeholder="Client name"><label class="fl" style="margin-top:8px">Who did you meet? (optional)</label><input type="text" data-vf="contact" value="${esc(V.contact||"")}" placeholder="First name, for the thank-you note"><label class="fl" style="margin-top:8px">Client's email (optional)</label><input type="email" data-vf="email" value="${esc(V.email||"")}" placeholder="name@restaurant.com" autocomplete="off" autocapitalize="off"><div class="sub" style="margin:6px 0 0">${fmtD(V.date)}</div></div>
+  return `<div class="crumb"><h2 style="margin:0">Visit</h2><button class="link" data-a="vdiscard">Delete visit</button></div>
+  ${V.sample?`<div class="card" style="background:#FFF6E0;border-color:#E8C873"><b>This is a practice visit</b><p class="sub" style="margin:4px 0 0">1. Scroll to <b>My details</b> and type your email.<br>2. Tap <b>Email me the recap</b>. A draft opens in your mail app.<br>3. Tap send in your mail app to receive it. You can also switch to <b>Me + client</b> and use your own email as the client to see the client version.<br>Tap <b>Delete visit</b> at the top when you are done.</p></div>`:""}<div class="card"><label class="fl">Client or account</label><input type="text" data-vf="client" value="${esc(V.client)}" placeholder="Client name"><label class="fl" style="margin-top:8px">Who did you meet? (optional)</label><input type="text" data-vf="contact" value="${esc(V.contact||"")}" placeholder="First name, for the thank-you note"><label class="fl" style="margin-top:8px">Client's email (optional)</label><input type="email" data-vf="email" value="${esc(V.email||"")}" placeholder="name@restaurant.com" autocomplete="off" autocapitalize="off"><div class="sub" style="margin:6px 0 0">${fmtD(V.date)}</div></div>
   ${vTell()}
   <div class="vsum"><b>${esc(vSum(V))}</b><button class="btn sm" data-a="vclient"${V.items.length?"":" disabled"}>👀 Show client</button></div>
   <div class="two" style="margin:8px 0"><button class="big" data-a="vadd" data-v="explore"><em>🔍</em><b>Browse</b><span>add bottles</span></button><button class="big" data-a="vadd" data-v="pick"><em>✨</em><b>Help me pick</b><span>add bottles</span></button></div>
   ${rows}
   <div class="card"><label class="fl">What did you talk about?</label><textarea data-vf="note" placeholder="Needs a by-the-glass red. Menu changes in January.">${esc(V.note)}</textarea><label class="fl" style="margin-top:8px">Follow up</label><input type="text" data-vf="follow" value="${esc(V.follow)}" placeholder="Send samples Friday"><label class="chk"><input type="checkbox" data-a="vshown"${V.shown?" checked":""}> Show my notes and follow-up on the client screen</label></div>
-  <div class="card"><label class="fl">Who gets the email?</label><div class="seg"><button class="${V.cc?"":"on"}" data-a="vcc" data-v="0">Just me</button><button class="${V.cc?"on":""}" data-a="vcc" data-v="1">Me + client</button></div><div class="sub" style="margin:4px 0 10px">${V.cc?(V.email?"The client gets a clean summary of their picks (no internal notes). You are copied.":"Add the client's email above. The client gets a clean summary and you are copied."):"You get the full recap with your notes and a draft thank-you."}</div><label class="fl">My details</label><input type="text" data-rf="name" value="${esc(S.rep.name||"")}" placeholder="your name (for the sign-off)" autocomplete="name" style="margin-bottom:8px"><input type="email" data-rf="email" value="${esc(S.rep.email)}" placeholder="your email" autocomplete="email" style="margin-bottom:8px"><input type="tel" data-rf="phone" value="${esc(S.rep.phone)}" placeholder="your mobile number (for text)" autocomplete="tel"><div class="sub" style="margin:6px 0 0">Saved on this phone only.</div></div>
+  <div class="card"><label class="fl">Who gets the email?</label><div class="seg"><button class="${V.cc?"":"on"}" data-a="vcc" data-v="0">Just me</button><button class="${V.cc?"on":""}" data-a="vcc" data-v="1">Me + client</button></div><div class="sub" style="margin:4px 0 10px">${V.cc?(V.email?"The client gets a clean summary of their picks (no internal notes). You are copied.":"Add the client's email above. The client gets a clean summary and you are copied."):"You get the full recap with your notes and a draft thank-you."}</div><label class="fl">My details</label><input type="text" data-rf="name" value="${esc(S.rep.name||"")}" placeholder="your name (for the sign-off)" autocomplete="name" style="margin-bottom:8px"><input type="email" data-rf="email" value="${esc(S.rep.email)}" placeholder="your email" autocomplete="email" style="margin-bottom:8px"><div class="sub" style="margin:6px 0 0">Saved on this phone only.</div></div>
   <button class="btn" style="width:100%" data-a="vmail">${V.cc?"✉️ Email client + me":"✉️ Email me the recap"}</button>
-  <div class="two" style="margin:8px 0"><button class="btn alt" data-a="vsms">💬 Text me</button><button class="btn alt" data-a="vcopy">Copy</button></div>
+  <button class="btn alt" style="width:100%;margin:8px 0" data-a="vcopy">Copy recap</button>
   <button class="more" data-a="vfinish">Finish visit</button>
   <p class="sub" style="text-align:center">${V.cc?"Opens a draft in your mail app. Review it, then tap send.":"Your recap includes a draft thank-you note for the client."}</p>${hist}`;
 }
@@ -724,7 +717,6 @@ function vSend(kind,v){
     url="mailto:"+encodeURIComponent(v.email)+"?"+(S.rep.email?"cc="+encodeURIComponent(S.rep.email)+"&":"")+"subject="+encodeURIComponent("Your selections from today: "+(v.client||""))+"&body="+encodeURIComponent(clientMailText(v));
   }
   else if(kind==="mail")url="mailto:"+encodeURIComponent(S.rep.email||"")+"?subject="+encodeURIComponent(subj)+"&body="+encodeURIComponent(recapText(v,true));
-  else url="sms:"+(S.rep.phone||"").replace(/[^\d+]/g,"")+"?body="+encodeURIComponent(smsText(v));
   location.href=url;
 }
 
@@ -809,16 +801,17 @@ const H={
  vshown(){S.visit.shown=!S.visit.shown;saveVisit();render()},
  vset(v){const a=v.split("|"),x=vItem(a[0]);if(x){x.r=a[1];saveVisit();render()}},
  vdel(v){S.visit.items=S.visit.items.filter(y=>y.id!==v);saveVisit();render()},
- vdiscard(){if(confirm("Discard this visit? It will not be saved.")){S.visit=null;saveVisit();render()}},
+ vdiscard(){if(confirm("Delete this visit? It will not be saved and cannot be undone.")){S.visit=null;saveVisit();render()}},
  vfinish(){
    const V=S.visit;if(!V)return;
    if(!V.items.length&&!V.note&&!confirm("This visit is empty. Finish anyway?"))return;
    S.visits.unshift(V);S.visit=null;saveVisit();render();window.scrollTo(0,0);
  },
  vreopen(v){if(S.visit)return;const i=S.visits.findIndex(x=>String(x.id)===String(v));if(i<0)return;S.visit=S.visits.splice(i,1)[0];saveVisit();render();window.scrollTo(0,0)},
+ vhdel(v){const x=S.visits.find(y=>String(y.id)===String(v));if(!x)return;if(confirm("Delete the visit with "+(x.client||"this client")+"? This cannot be undone.")){S.visits=S.visits.filter(y=>String(y.id)!==String(v));saveVisit();render()}},
+ vhclear(){if(S.visits.length&&confirm("Delete all "+S.visits.length+" past visits? This cannot be undone.")){S.visits=[];saveVisit();render()}},
  vhmail(v){const x=S.visits.find(y=>String(y.id)===String(v));if(x)vSend("mail",Object.assign({},x,{cc:false}))},
  vmail(){const V=S.visit;if(V.cc&&!V.email){alert("Add the client's email first, or switch to Just me.");return}if(!S.rep.email&&!confirm("No email saved for you. Your mail app will ask. Continue?"))return;vSend("mail")},
- vsms(){if(!S.rep.phone&&!confirm("No number saved. Your messages app will ask who to text. Continue?"))return;vSend("sms")},
  vcopy(){
    const t=recapText(S.visit,true);
    const done=()=>{const b=document.querySelector('[data-a="vcopy"]');if(b){b.textContent="Copied ✓";setTimeout(()=>{b.textContent="Copy"},1600)}};
