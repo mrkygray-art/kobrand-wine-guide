@@ -79,12 +79,18 @@ const HELP=[
  steps:["In the Visit tab, fill in My details once: your name and email.","Under Who gets the email?, choose Just me or Me + client.","Just me sends you the full recap with your notes and a draft thank-you note.","Me + client emails the client a clean summary of their picks and copies you. Add their email in the client card first.","Tap the email button, review the draft in your mail app and press send. Copy recap is also there."],
  tips:["Nothing is sent automatically. You always review and send it yourself.","The client email never includes your private notes unless you ticked the box to show them."],
  kw:"email recap send client copy summary thank you note mail share"},
+{id:"michael",icon:"🤝",title:"Meet Michael Biagi",tab:null,
+ summary:"Your Southern California Regional Manager.",
+ steps:["Ask Beau \"Who is Michael Biagi?\" and he will tell you a little about him."],
+ tips:["Regional Manager, Kobrand Wine & Spirits, Southern California. Joined Kobrand in 2007 as a District Manager and has been Regional Manager since 2019: more than 14 years with Kobrand.","His team supports distributors across Southern California.","Certified Specialist of Wine (CSW).","USC graduate (BA, International Relations, 1997), with rugby and concert choir along the way."],
+ kw:"michael biagi regional manager district manager kobrand team boss who about southern california csw usc"},
 {id:"fix",icon:"🛠️",title:"Something not working?",tab:null,
  summary:"Quick fixes.",
  steps:["Beau says he is not switched on: the site owner needs to add the AI key.","🎤 does nothing: allow the microphone for the site in your browser settings, or use your keyboard's microphone.","App looks old: close it completely and reopen it, twice if needed.","Email does not open: set a default mail app on your phone.","Visits or saved bottles missing: they live on one phone and one browser. Clearing browser data erases them."],
  tips:[],kw:"problem fix trouble error not working broken help bug missing lost mic email old"}
 ];
 const WHATSNEW=[
+{d:"Dec 8, 2026 (update)",t:["Meet Michael Biagi: Beau can now tell you about your Southern California Regional Manager, and there is a new Help topic."]},
 {d:"Dec 8, 2026",t:["Delete a past visit (or all of them), and Text me is gone so recaps go by email.","Try a sample visit: a practice Southern California distributor visit with cases and samples, so you can email yourself a recap.","Visit tab is clearer: two numbered ways to start (speak it, or enter the account), and the button now says Start visit.","The app is now built for Kobrand reps: Guest view is gone and the team tools are always on."]},
 {d:"Dec 7, 2026",t:["Help section with search and ? buttons on every screen.","Tell Beau your order: speak or type a visit and Beau fills it in.","Email the client as well as yourself, with a clean client-friendly summary.","Cases and sample bottles, plus a Show client screen.","Log client visits and email yourself a recap.","Help me pick now gives a fresh random set within your answers.","Install Beau on your phone, with its own icon."]}
 ];
