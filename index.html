@@ -4,7 +4,16 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
-<title>Portfolio Tasting Guide (preview)</title>
+<title>Beau Deaux - Wine Guide</title>
+<link rel="manifest" href="/manifest.webmanifest" crossorigin="use-credentials">
+<meta name="theme-color" content="#6B3529">
+<link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32.png">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Beau">
+
 <meta name="claude:search" content="A phone-first interactive guide to a wine, spirits, port and sake portfolio. Browse products with tasting notes, see them on a style map, learn the tasting grid, run a taste-along flight, and take quizzes. Warm wine-country colors; unofficial preview built from public product information.">
 <style>
 :root{--wine:#6B3529;--terra:#C05131;--char:#3D3D3C;--cream:#FBF6EE;--paper:#fff;--ink:#2B2220;--mute:#7A6C66;--line:#E8DDD0;
@@ -190,5 +199,6 @@ textarea{width:100%;border:1.5px solid var(--line);border-radius:12px;padding:9p
 <script src="imgids.js"></script>
 <script src="companion.js"></script>
 <script src="app.js"></script>
+<script>if("serviceWorker" in navigator&&location.protocol==="https:")addEventListener("load",()=>navigator.serviceWorker.register("/sw.js").catch(()=>{}));</script>
 </body>
 </html>
