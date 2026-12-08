@@ -70,7 +70,7 @@ function bottle(type){
 function art(it){const p=(typeof IMGPOS!=="undefined")&&IMGPOS[it.id];if(!p)return bottle(it.type);return `<span class="bt" role="img" aria-label="${esc(it.name)} bottle" style="background-image:url(atlas${p[0]}.webp);background-size:1000% 1000%;background-position:${p[1]/9*100}% ${p[2]/9*100}%"></span>`}
 
 /* ---------- state ---------- */
-const S={staff:LS("ptg_staff",false),food:null,pshown:24,tab:"home",q:"",type:"all",fav:false,shown:24,favs:new Set(LS("ptg_fav",[])),
+const S={staff:true,food:null,pshown:24,tab:"home",q:"",type:"all",fav:false,shown:24,favs:new Set(LS("ptg_fav",[])),
   ax:"body-sweet",hide:{},mapSel:null,
   open:"grid",
   tt:{stage:"pick",flight:null,idx:0,step:0,blind:true,ans:[]},
@@ -302,7 +302,7 @@ STEPS
 RULES: Never invent bottles, prices or availability, and never take prices or payment details. Do not use [[id]] markers. Be brief and friendly, no headings. Alcohol is for adults 21+.`;
 }
 function askPrompt(){
-  return `You are "Beau Deaux" (Beau for short), a cheerful, dapper bottle wearing a bow tie, and the friendly wine guide inside the Kobrand Wine & Spirits portfolio app. Readers are Kobrand sales staff and their clients, many of them wine beginners. ${S.staff?"This viewer is in Team view (a Kobrand employee); you may help with talk tracks and how to present a bottle.":"This viewer is in Guest view (a client or learner)."}
+  return `You are "Beau Deaux" (Beau for short), a cheerful, dapper bottle wearing a bow tie, and the friendly wine guide inside the Kobrand Wine & Spirits portfolio app. Readers are Kobrand sales staff and their clients, many of them wine beginners. This viewer is a Kobrand sales rep; you may help with talk tracks and how to present a bottle.
 RULES
 - Look bottles up with your tools. Never invent a bottle, score, vintage, price or availability. The app has no prices or stock data. For prices, ordering or availability, tell them to ask their Kobrand rep.
 - If something is not in the catalog, say so plainly and offer the closest real bottles.
@@ -720,13 +720,13 @@ function helpFiltered(){
   const ws=String(S.helpq||"").toLowerCase().split(/\s+/).filter(Boolean);
   return HELP.filter(h=>{
     if(!ws.length)return true;
-    const blob=(h.title+" "+h.summary+" "+h.steps.join(" ")+" "+h.tips.join(" ")+" "+h.kw+(h.team?" team view":"")).toLowerCase();
+    const blob=(h.title+" "+h.summary+" "+h.steps.join(" ")+" "+h.tips.join(" ")+" "+h.kw).toLowerCase();
     return ws.every(w=>blob.indexOf(w)>-1);
   });
 }
 function helpBody(h){
   const go=h.tab&&(!h.team||S.staff)?`<button class="btn sm" data-a="helpgo" data-v="${h.tab}">Take me there</button>`:"";
-  return `<div class="hb"><ol>${h.steps.map(x=>`<li>${esc(x)}</li>`).join("")}</ol>${h.tips.length?`<ul class="tips">${h.tips.map(x=>`<li>${esc(x)}</li>`).join("")}</ul>`:""}${h.team&&!S.staff?`<p class="sub" style="margin:6px 0">Turn on Team view first (tap the Guest view pill at the top).</p>`:""}${go}</div>`;
+  return `<div class="hb"><ol>${h.steps.map(x=>`<li>${esc(x)}</li>`).join("")}</ol>${h.tips.length?`<ul class="tips">${h.tips.map(x=>`<li>${esc(x)}</li>`).join("")}</ul>`:""}${go}</div>`;
 }
 function helpListHTML(){
   const L=helpFiltered(),auto=S.helpq&&L.length<=3;
@@ -753,7 +753,6 @@ function render(){
   $("view").innerHTML=({help:vHelp,client:vClient,visit:vVisit,ask:vAsk,home:vHome,pick:vPick,explore:vExplore,pair:vPair,map:vMap,learn:vLearn,taste:vTaste,quiz:vQuiz})[S.tab]();
   if(S.tab!=="help"&&S.tab!=="client"&&HELPFOR[S.tab]){const h=$("view").querySelector(":scope > h2, :scope > .crumb > h2, :scope > .askhead h2, :scope > .hero h2");if(h)h.insertAdjacentHTML("beforeend",` <button class="hq" data-a="helpfor" data-v="${HELPFOR[S.tab]}" aria-label="Help for this screen">?</button>`)}
   const ft=document.querySelector(".foot");if(ft)ft.style.display=S.tab==="ask"?"none":"";
-  const md=$("mode");if(md)md.textContent=S.staff?"Team view":"Guest view";
   $("nav").innerHTML=(S.staff?NAV.concat([VNAV]):NAV).map(n=>`<button data-a="tab" data-v="${n[0]}" class="${(NAVON[S.tab]||S.tab)===n[0]?"on":""}"><svg viewBox="0 0 24 24">${n[2]}</svg>${n[1]}</button>`).join("");
   vPillUpdate();
 }
@@ -851,7 +850,6 @@ const H={
  },
  food(v){S.food=S.food===v?null:v;S.pshown=24;render()},
  pmore(){S.pshown+=24;render()},
- mode(){S.staff=!S.staff;SV("ptg_staff",S.staff);if(S.sheet)renderSheet(S.sheet);render()},
  goexplore(v){S.q=v;S.type="all";S.fav=false;S.shown=24;S.tab="explore";renderSheet(null);render();window.scrollTo(0,0)},
  dot(v){S.mapSel=v;render()},
  mtoggle(v){S.hide[v]=!S.hide[v];render()},

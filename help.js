@@ -23,12 +23,12 @@ const HELP=[
 {id:"browse",icon:"🔍",title:"Browse all bottles",tab:"explore",
  summary:"Search and filter the full list.",
  steps:["Type a name, brand, region or flavor in the search box.","Tap a type chip (red, white, sparkling, sake and so on) to filter.","Tap ♥ Saved to see only saved bottles.","Tap the heart on a bottle to save it.","Tap Show more at the bottom for more bottles."],
- tips:["In Team view, bottles already in your visit show a small badge such as ❤️ 2cs 🧪."],
+ tips:["Bottles already in your visit show a small badge such as ❤️ 2cs 🧪."],
  kw:"browse search filter find type chip list explore catalog"},
 {id:"bottle",icon:"🍾",title:"The bottle page",tab:null,
  summary:"What you see when you tap a bottle.",
  steps:["The tasting note comes from Kobrand's public product page.","The tasting grid walks through Sight, Smell, Taste, Finish and Verdict.","Pairs with shows foods that suit the bottle.","Tap Save to keep it, or Ask Beau about this bottle for a plain-language explanation.","Tap × to close."],
- tips:["The Sweetness, Body, Acidity and Tannin meters are estimates to help you compare. Do not quote them as facts.","Team view adds a talk track and the Add to visit buttons."],
+ tips:["The Sweetness, Body, Acidity and Tannin meters are estimates to help you compare. Do not quote them as facts.","Each bottle has a talk track and Add to visit buttons."],
  kw:"bottle page details tasting grid sight smell taste finish verdict note meters pairing save"},
 {id:"saved",icon:"♥",title:"Saved bottles",tab:null,
  summary:"Keep a short list of favorites.",
@@ -54,11 +54,6 @@ const HELP=[
  steps:["Choose what the two sides of the map show, such as body and sweetness.","Tap a dot to see the bottle.","Tap a type to hide or show it."],
  tips:["Positions are based on estimated style meters, so use the map to compare, not to quote."],
  kw:"map style compare dots chart axes sweetness body"},
-{id:"team",icon:"🧑‍💼",title:"Team view",tab:null,
- summary:"Turn on the Kobrand team tools.",
- steps:["Tap the Guest view pill at the top. It changes to Team view.","A Visit tab appears in the bottom menu.","Bottle pages get a talk track and Add to visit buttons."],
- tips:["Tap the pill again to go back to Guest view.","Team view is a simple switch, not a password."],
- kw:"team view guest staff rep switch mode pill"},
 {id:"visit",icon:"📋",title:"Log a client visit",tab:"visit",team:true,
  summary:"Record what a client tasted and wants.",
  steps:["Go to the Visit tab, type the client or account name and tap Start a visit.","Tap Browse or Help me pick to add bottles. A green bar shows your visit while you browse.","On a bottle, tap ❤️ Loved it, 🤔 Maybe or 👎 Not for them.","Add a quick note on a bottle, notes about the talk, and a follow-up.","Tap Finish visit to save it to Past visits. Discard throws it away."],
@@ -90,5 +85,6 @@ const HELP=[
  tips:[],kw:"problem fix trouble error not working broken help bug missing lost mic email old"}
 ];
 const WHATSNEW=[
+{d:"Dec 8, 2026",t:["The app is now built for Kobrand reps: Guest view is gone and the team tools are always on."]},
 {d:"Dec 7, 2026",t:["Help section with search and ? buttons on every screen.","Tell Beau your order: speak or type a visit and Beau fills it in.","Email the client as well as yourself, with a clean client-friendly summary.","Cases and sample bottles, plus a Show client screen.","Log client visits and email or text yourself a recap.","Help me pick now gives a fresh random set within your answers.","Install Beau on your phone, with its own icon."]}
 ];
