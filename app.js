@@ -74,7 +74,7 @@ const S={staff:LS("ptg_staff",false),food:null,pshown:24,tab:"home",q:"",type:"a
   ax:"body-sweet",hide:{},mapSel:null,
   open:"grid",
   tt:{stage:"pick",flight:null,idx:0,step:0,blind:true,ans:[]},
-  qz:null,pk:{step:0,food:null,like:null,off:0},chat:{msgs:[],busy:false,draft:"",ctl:null,listening:false},done:LS("ptg_done",{})};
+  qz:null,pk:{step:0,food:null,like:null,off:0,ord:null},chat:{msgs:[],busy:false,draft:"",ctl:null,listening:false},done:LS("ptg_done",{})};
 const NAV=[["home","Home",'<path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/>'],["ask","Beau",'<path d="M21 12a8 8 0 0 1-11.7 7L4 20l1.1-4.6A8 8 0 1 1 21 12z"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.4-1 .9-1 1.7M12 16.5h.01"/>'],["pick","Pick",'<path d="M12 3l2.4 5.6L20 9.3l-4.2 3.9L17 19l-5-3-5 3 1.2-5.8L4 9.3l5.6-.7z"/>'],["explore","Browse",'<circle cx="11" cy="11" r="7"/><path d="M21 21l-5-5"/>'],["learn","Learn",'<path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 21V5"/>']];
 const NAVON={map:"learn",quiz:"learn",pair:"pick",taste:"learn"};
 
@@ -188,7 +188,8 @@ function pickList(){
   const lk={light:i=>i.body<=2,smooth:i=>i.body>=2&&i.body<=4&&i.tannin<=3,bold:i=>i.body>=4,sweet:i=>i.sweet>=3}[P.like];
   let relaxed=false;
   if(lk){const l2=list.filter(lk);if(l2.length>=3)list=l2;else relaxed=true}
-  list.sort((a,b)=>pts(b)-pts(a)||a.name.localeCompare(b.name));
+  if(P.ord){const m={};P.ord.forEach((id,n)=>m[id]=n);list=list.filter(i=>i.id in m).sort((a,b)=>m[a.id]-m[b.id])}
+  else{list=shuffle(list);P.ord=list.map(i=>i.id)}
   const seen={},out=[];list.forEach(i=>{if(!seen[i.brand]){seen[i.brand]=1;out.push(i)}});
   list.forEach(i=>{if(out.indexOf(i)<0)out.push(i)});
   return {list:out,relaxed:relaxed};
@@ -206,8 +207,9 @@ function vPick(){
   const f=FOODS.find(x=>x.k===P.food);
   const why=it=>{const ps=f&&f.f(it)?f.tip:(P.food==="celebrate"?"Bubbles make any moment feel special.":"A good all-round choice for sipping.");return ps};
   return `<div class="crumb"><button class="link" data-a="pkback">‹ Back</button><button class="link" data-a="pkreset">Start over</button></div><h2>Try these</h2><p class="sub">${r.relaxed?"Few exact matches, so here are the closest. ":""}Tap a bottle to see why and how to taste it.</p>
-  ${shown.map((it,n)=>`<button class="rec" data-a="open" data-v="${it.id}" style="--c:${TYPES[it.type].c}"><span class="pic">${art(it)}</span><span><span class="tag">${P.off+n===0?"Top pick":"Also good"}</span><div class="og" style="font-size:11px;letter-spacing:.7px;text-transform:uppercase;color:${TYPES[it.type].c};font-weight:700">${esc(it.brand)}</div><div class="nm" style="font-family:Georgia,serif;font-size:17px;line-height:1.25">${esc(it.name)}</div><div class="og" style="font-size:12.5px;color:var(--mute)">${esc(it.origin)}${it.score?" · "+esc(it.score.split(" ")[0])+" pts":""}</div><div class="why"><b>${esc(styleLine(it))}.</b> ${esc(why(it))}</div></span></button>`).join("")||`<div class="empty">No matches. Try different answers.</div>`}
-  ${r.list.length>P.off+3?`<button class="more" data-a="pkmore">Show me 3 more</button>`:""}`;
+  ${shown.map((it,n)=>`<button class="rec" data-a="open" data-v="${it.id}" style="--c:${TYPES[it.type].c}"><span class="pic">${art(it)}</span><span><span class="tag">${P.off+n===0?"Pick for you":"Also try"}</span><div class="og" style="font-size:11px;letter-spacing:.7px;text-transform:uppercase;color:${TYPES[it.type].c};font-weight:700">${esc(it.brand)}</div><div class="nm" style="font-family:Georgia,serif;font-size:17px;line-height:1.25">${esc(it.name)}</div><div class="og" style="font-size:12.5px;color:var(--mute)">${esc(it.origin)}${it.score?" · "+esc(it.score.split(" ")[0])+" pts":""}</div><div class="why"><b>${esc(styleLine(it))}.</b> ${esc(why(it))}</div></span></button>`).join("")||`<div class="empty">No matches. Try different answers.</div>`}
+  ${r.list.length>P.off+3?`<button class="more" data-a="pkmore">Show me 3 more</button>`:""}
+  <button class="link" data-a="pkshuffle" style="display:block;margin:6px auto">🎲 Shuffle again</button>`;
 }
 
 
@@ -534,10 +536,11 @@ const H={
    d.start().catch(()=>{});
  },
 
- pkfood(v){S.pk={step:1,food:v,like:null,off:0};render();window.scrollTo(0,0)},
- pklike(v){S.pk.like=v;S.pk.step=2;S.pk.off=0;render();window.scrollTo(0,0)},
- pkback(){S.pk.step=Math.max(0,S.pk.step-1);S.pk.off=0;render();window.scrollTo(0,0)},
- pkreset(){S.pk={step:0,food:null,like:null,off:0};render();window.scrollTo(0,0)},
+ pkfood(v){S.pk={step:1,food:v,like:null,off:0,ord:null};render();window.scrollTo(0,0)},
+ pklike(v){S.pk.like=v;S.pk.step=2;S.pk.off=0;S.pk.ord=null;render();window.scrollTo(0,0)},
+ pkback(){S.pk.step=Math.max(0,S.pk.step-1);S.pk.off=0;S.pk.ord=null;render();window.scrollTo(0,0)},
+ pkreset(){S.pk={step:0,food:null,like:null,off:0,ord:null};render();window.scrollTo(0,0)},
+ pkshuffle(){S.pk.ord=null;S.pk.off=0;render();window.scrollTo(0,0)},
  pkmore(){S.pk.off+=3;render();window.scrollTo(0,0)},
  savedgo(){S.tab="explore";S.fav=true;S.q="";S.type="all";S.shown=24;render();window.scrollTo(0,0)},
  learnstart(){S.tab="learn";S.open="grid";mark("grid");render();window.scrollTo(0,0)},
